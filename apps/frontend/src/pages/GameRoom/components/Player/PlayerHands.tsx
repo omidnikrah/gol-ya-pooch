@@ -39,7 +39,7 @@ export const PlayerHands = () => {
       ? emptyHands[data!.id]
       : '';
 
-    return `/models/${team === 'teamA' ? 'blue' : 'red'}-${position}-team-hands${isPlaying ? '-playing' : ''}${shouldHandsOpen ? '-open' : ''}${shouldShowFillingHand ? `-fill-${fillingHandDirection}` : ''}${shouldPlayerEmptyHand ? `-empty-${playerEmptyHandPosition}` : ''}.splinecode`;
+    return `/models/${team === 'teamA' ? 'blue' : 'red'}-${position}-team-hands${isPlaying && !shouldHandsOpen ? '-playing' : ''}${shouldHandsOpen ? '-open' : ''}${shouldShowFillingHand ? `-fill-${fillingHandDirection}` : ''}${shouldPlayerEmptyHand ? `-empty-${playerEmptyHandPosition}` : ''}.splinecode`;
   }, [
     team,
     position,
