@@ -3,9 +3,12 @@
   "home.description": "Guess the hand, dodge the bluff, don’t get played! \uD83D\uDC4A\uD83C\uDFFB",
   "home.join_game.btn": "Auto-join a game",
   "home.create_game.btn": "Create new game",
+  "bot.name": "Bot 🤖",
 
   "join_game.modal.title": "How big of a game you wanna jump into?",
   "join_game.modal.join_btn": "Join the game",
+  "join_game.modal.play_with_bot_btn": "Play with the bot 🤖",
+  "join_game.modal.or": "or",
   "join_game.modal.cancel_btn": "Nah, forget it",
 
   "create_game.modal.title": "How big of a squad should I set up for you?",
@@ -17,6 +20,7 @@
   "join_game_by_id.modal.join_btn": "Join the {{teamColor}} team",
 
   "share_link.title": "Send this game link to your friends so they can join \uD83D\uDE0E",
+  "share_link.play_with_bot": "No one yet? Play with the bot 🤖",
   "share_link.copy_btn": "Copy link",
   "share_link.copied.toast_message": "Game link copied!",
 

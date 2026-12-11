@@ -14,6 +14,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 
+import { PlayWithBotOption } from '../PlayWithBotOption';
+
 export const JoinGameModal = () => {
   const [selectedGameSize, setSelectedGameSize] = useState<number>(2);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -138,6 +140,7 @@ export const JoinGameModal = () => {
                   {t('join_game.modal.cancel_btn')}
                 </button>
               </div>
+              <PlayWithBotOption />
             </motion.div>
           </motion.div>
         )}

@@ -1,5 +1,6 @@
 import GameConfig from '@gol-ya-pooch/backend/config/game.config';
 import {
+  BOT_ID_PREFIX,
   GameSize,
   GameState,
   HandPosition,
@@ -41,6 +42,12 @@ export class GameService {
 
       if (room.gameSize !== gameSize) continue;
       if (room.currentTurn) continue; // Which means the game has started
+      if (
+        Object.values(room.teams).some((team) =>
+          team.members.some((member) => member.id.startsWith(BOT_ID_PREFIX)),
+        )
+      )
+        continue;
 
       const teamAPlayers = room.teams.teamA.members.length;
       const teamBPlayers = room.teams.teamB.members.length;
@@ -97,6 +104,18 @@ export class GameService {
     await this.updateGameStateOnRedis(gameId, initialState);
 
     return this.serializeGameState(initialState);
+  }
+
+  async addBotToGame(gameId: GameState['gameId']): Promise<void> {
+    const gameState = await this.getGameState(gameId);
+
+    gameState.teams.teamB.members.push({
+      id: `${BOT_ID_PREFIX}${uuidV4()}`,
+      name: 'Bot',
+      isReady: true,
+    });
+
+    await this.updateGameStateOnRedis(gameId, gameState);
   }
 
   async joinGameRoom(

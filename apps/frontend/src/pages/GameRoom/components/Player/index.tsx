@@ -1,6 +1,10 @@
 import { GamePhases } from '@gol-ya-pooch/frontend/enums';
 import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
-import { Player as IPlayerData, TeamNames } from '@gol-ya-pooch/shared';
+import {
+  BOT_ID_PREFIX,
+  Player as IPlayerData,
+  TeamNames,
+} from '@gol-ya-pooch/shared';
 import { useTranslation } from 'react-i18next';
 
 import { TeamPlayer } from './TeamPlayer';
@@ -25,6 +29,7 @@ export const Player = ({ team, data, isJoined, position }: IPlayer) => {
   const shouldShowReadyBadge =
     data?.isReady && phasesToShowReadyBadge.includes(phase);
   const isMe = player?.id && player?.id === data?.id;
+  const isBot = data?.id.startsWith(BOT_ID_PREFIX);
 
   const hasObject = isMe && player?.objectLocation;
   const objectHandPosition = player?.objectLocation?.hand;
@@ -60,9 +65,15 @@ export const Player = ({ team, data, isJoined, position }: IPlayer) => {
             {t('you')}
           </TeamPlayer.Badges.Badge>
         )}
+
+        {isBot && (
+          <TeamPlayer.Badges.Badge type="info">
+            {t('bot.name')}
+          </TeamPlayer.Badges.Badge>
+        )}
       </TeamPlayer.Badges.Wrapper>
 
-      {data?.name}
+      {!isBot && data?.name}
 
       {isJoined && <TeamPlayer.Hands />}
 

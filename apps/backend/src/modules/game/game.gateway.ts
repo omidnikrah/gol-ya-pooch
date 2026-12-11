@@ -5,8 +5,11 @@ import { PlayerFillHandDTO } from '@gol-ya-pooch/backend/modules/game/dto/player
 import { PlayerPlayingDTO } from '@gol-ya-pooch/backend/modules/game/dto/player-playing.dto';
 import { RequestEmptyPlayDTO } from '@gol-ya-pooch/backend/modules/game/dto/request-empty-play.dto';
 import {
+  BOT_ID_PREFIX,
   Events,
   FinishGamePayload,
+  GameState,
+  HandPosition,
   Player,
   PublicGameState,
 } from '@gol-ya-pooch/shared';
@@ -31,6 +34,14 @@ import { ReadyTeamDTO } from './dto/ready-team.dto';
 import { SetObjectLocationDTO } from './dto/set-object-location.dto';
 import { GameService } from './game.service';
 
+const BOT_FIRST_MOVE_DELAY = 9000;
+const BOT_NEXT_ROUND_DELAY = 3000;
+const BOT_GUESS_DELAY = 4000;
+const BOT_GUESS_FALLBACK_DELAY = 12000;
+const BOT_SHUFFLE_DELAY = 1500;
+
+const randomHand = (): HandPosition => (Math.random() < 0.5 ? 'left' : 'right');
+
 @UsePipes(new ValidationPipe())
 @UseFilters(new WsValidationExceptionFilter())
 @WebSocketGateway({
@@ -42,6 +53,11 @@ export class GameGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
   constructor(private readonly gameService: GameService) {}
+
+  private pendingBotGuesses = new Map<
+    GameState['gameId'],
+    { round: number; timer: NodeJS.Timeout }
+  >();
 
   @WebSocketServer()
   server: Server;
@@ -57,9 +73,14 @@ export class GameGateway
   async handleDisconnect(client: Socket) {
     console.log(`Client disconnected: ${client.id}`);
 
+    await this.leaveCurrentGame(client);
+  }
+
+  private async leaveCurrentGame(client: Socket) {
     const gameState = await this.gameService.removePlayerFromGame(client.id);
 
     if (gameState) {
+      client.leave(gameState.gameId);
       this.server.to(gameState.gameId).emit(Events.PLAYER_LEFT, {
         playerId: client.id,
         gameState,
@@ -79,6 +100,18 @@ export class GameGateway
     const gameState = await this.gameService.createGameRoom(gameSize);
     client.join(gameState.gameId);
     client.emit(Events.GAME_ROOM_CREATED, gameState);
+  }
+
+  @SubscribeMessage(Events.CREATE_BOT_GAME_ROOM)
+  async handleCreateBotGameRoom(@ConnectedSocket() client: Socket) {
+    await this.leaveCurrentGame(client);
+
+    const { gameId } = await this.gameService.createGameRoom(2);
+    await this.gameService.addBotToGame(gameId);
+    await this.handleJoinGameRoom(
+      { gameSize: 2, gameId, team: 'teamA' },
+      client,
+    );
   }
 
   @SubscribeMessage(Events.JOIN_GAME_ROOM)
@@ -143,6 +176,8 @@ export class GameGateway
     }
 
     this.server.to(gameId).emit(Events.GAME_COIN_FLIP_RESULT, gameState);
+
+    this.scheduleBotTurn(gameId, BOT_FIRST_MOVE_DELAY);
   }
 
   @SubscribeMessage(Events.CHANGE_OBJECT_LOCATION)
@@ -163,6 +198,15 @@ export class GameGateway
   async handlePlayerPlaying(@MessageBody() data: PlayerPlayingDTO) {
     const { gameId, playerId } = data;
     this.server.to(gameId).emit(Events.PLAYER_PLAYING, playerId);
+
+    const pendingGuess = this.pendingBotGuesses.get(gameId);
+    if (pendingGuess) {
+      clearTimeout(pendingGuess.timer);
+      pendingGuess.timer = setTimeout(
+        () => this.makeBotGuess(gameId, pendingGuess.round),
+        BOT_GUESS_DELAY,
+      );
+    }
   }
 
   @SubscribeMessage(Events.GUESS_OBJECT_LOCATION)
@@ -199,6 +243,8 @@ export class GameGateway
       this.server
         .to(newObjectLocation.playerId)
         .emit(Events.PLAYER_RECEIVE_OBJECT, newObjectLocation);
+
+      this.scheduleBotTurn(gameId, BOT_NEXT_ROUND_DELAY);
     }
   }
 
@@ -221,6 +267,13 @@ export class GameGateway
 
     if (canEmptyPlay) {
       this.server.to(gameId).emit(Events.REQUEST_EMPTY_PLAY, playerId);
+
+      if (playerId.startsWith(BOT_ID_PREFIX)) {
+        setTimeout(
+          () => this.makeBotShuffle(gameId, playerId),
+          BOT_SHUFFLE_DELAY,
+        );
+      }
     } else {
       this.server.to(gameId).emit(Events.REACH_EMPTY_PLAYS_LIMIT, {
         message: 'خالی بازی‌هاتون تموم شده.',
@@ -260,5 +313,82 @@ export class GameGateway
       playerId,
       hand,
     });
+  }
+
+  private async getBotGame(gameId: GameState['gameId']) {
+    const gameState = await this.gameService
+      .getGameState(gameId)
+      .catch(() => null);
+    const bot = gameState?.teams.teamB.members.find((member: Player) =>
+      member.id.startsWith(BOT_ID_PREFIX),
+    );
+    const human = gameState?.teams.teamA.members[0];
+
+    if (!bot || !human) return null;
+
+    return { gameState: gameState as GameState, bot, human };
+  }
+
+  private async scheduleBotTurn(gameId: GameState['gameId'], delay: number) {
+    setTimeout(async () => {
+      try {
+        const botGame = await this.getBotGame(gameId);
+        if (!botGame || botGame.gameState.currentTurn !== 'teamA') return;
+
+        const { round } = botGame.gameState;
+
+        this.pendingBotGuesses.set(gameId, {
+          round,
+          timer: setTimeout(
+            () => this.makeBotGuess(gameId, round),
+            BOT_GUESS_FALLBACK_DELAY,
+          ),
+        });
+
+        await this.handleRequestEmptyPlay({
+          gameId,
+          playerId: botGame.human.id,
+        });
+      } catch (error) {
+        console.error('Bot turn failed', error);
+      }
+    }, delay);
+  }
+
+  private async makeBotGuess(gameId: GameState['gameId'], round: number) {
+    this.pendingBotGuesses.delete(gameId);
+
+    try {
+      const botGame = await this.getBotGame(gameId);
+      if (
+        !botGame ||
+        botGame.gameState.round !== round ||
+        botGame.gameState.currentTurn !== 'teamA'
+      )
+        return;
+
+      await this.handleGuessObjectLocation({
+        gameId,
+        playerId: botGame.human.id,
+        hand: randomHand(),
+      });
+    } catch (error) {
+      console.error('Bot guess failed', error);
+    }
+  }
+
+  private async makeBotShuffle(
+    gameId: GameState['gameId'],
+    botId: Player['id'],
+  ) {
+    try {
+      const botGame = await this.getBotGame(gameId);
+      if (botGame?.gameState.objectLocation?.playerId !== botId) return;
+
+      this.server.to(gameId).emit(Events.PLAYER_PLAYING, botId);
+      await this.gameService.changeObjectLocation(gameId, botId, randomHand());
+    } catch (error) {
+      console.error('Bot shuffle failed', error);
+    }
   }
 }

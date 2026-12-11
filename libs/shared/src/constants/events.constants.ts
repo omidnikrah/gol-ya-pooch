@@ -1,5 +1,6 @@
 export const Events = {
   CREATE_GAME_ROOM: 'game:room:create',
+  CREATE_BOT_GAME_ROOM: 'game:room:createWithBot',
   GAME_ROOM_CREATED: 'game:room:created',
   JOIN_GAME_ROOM: 'game:room:join',
   GAME_ROOM_JOINED: 'game:room:joined',

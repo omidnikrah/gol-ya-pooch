@@ -7,3 +7,4 @@ export * from './useGuessHand';
 export * from './useLocalStorage';
 export * from './useSound';
 export * from './useEmptyHand';
+export * from './usePlayWithBot';
