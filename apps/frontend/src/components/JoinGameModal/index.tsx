@@ -93,12 +93,14 @@ export const JoinGameModal = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            onClick={() => setIsModalOpen(false)}
           >
             <motion.div
               className="w-[450px] p-8 bg-white rounded-2xl text-center"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
+              onClick={(e) => e.stopPropagation()}
             >
               <h3 className="font-black text-xl text-primary">
                 {t('join_game.modal.title')}
