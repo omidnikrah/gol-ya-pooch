@@ -242,6 +242,7 @@ export const useGameControls = () => {
       off(Events.GAME_STATE_UPDATED);
       off(Events.PLAYER_RECEIVE_OBJECT);
       off(Events.GUESS_LOCATION_RESULT);
+      off(Events.GAME_FINISHED);
       off(Events.REACH_EMPTY_PLAYS_LIMIT);
     };
   }, []);
