@@ -7,11 +7,32 @@ import { useMemo } from 'react';
 
 import { usePlayerContext } from './PlayerContext';
 
+const prefetchedModels = new Set<string>();
+
+const prefetchHandModels = (basePath: string, isTeamGame: boolean) => {
+  const variants = ['', '-open', '-playing'];
+  if (isTeamGame) {
+    variants.push('-fill-left', '-fill-right');
+  }
+
+  variants.forEach((variant) => {
+    const url = `${basePath}${variant}.splinecode`;
+    if (prefetchedModels.has(url)) return;
+
+    prefetchedModels.add(url);
+    fetch(url)
+      .then((response) => response.blob())
+      .catch(() => prefetchedModels.delete(url));
+  });
+};
+
 export const PlayerHands = () => {
   const { team, position, data } = usePlayerContext();
   const { playingPlayerId, gameState, phase, handFillingData, emptyHands } =
     useGameStore();
   const isPlaying = playingPlayerId === data?.id;
+  const modelBasePath = `/models/${team === 'teamA' ? 'blue' : 'red'}-${position}-team-hands`;
+  const isTeamGame = (gameState?.gameSize ?? 2) > 2;
 
   const splineFilePath = useMemo(() => {
     const shouldHandsOpen =
@@ -39,10 +60,10 @@ export const PlayerHands = () => {
       ? emptyHands[data!.id]
       : '';
 
-    return `/models/${team === 'teamA' ? 'blue' : 'red'}-${position}-team-hands${isPlaying && !shouldHandsOpen ? '-playing' : ''}${shouldHandsOpen ? '-open' : ''}${shouldShowFillingHand ? `-fill-${fillingHandDirection}` : ''}${shouldPlayerEmptyHand ? `-empty-${playerEmptyHandPosition}` : ''}.splinecode`;
+    return `${modelBasePath}${isPlaying && !shouldHandsOpen ? '-playing' : ''}${shouldHandsOpen ? '-open' : ''}${shouldShowFillingHand ? `-fill-${fillingHandDirection}` : ''}${shouldPlayerEmptyHand ? `-empty-${playerEmptyHandPosition}` : ''}.splinecode`;
   }, [
+    modelBasePath,
     team,
-    position,
     isPlaying,
     gameState,
     phase,
@@ -104,6 +125,7 @@ export const PlayerHands = () => {
   return (
     <Spline
       scene={splineFilePath}
+      onLoad={() => prefetchHandModels(modelBasePath, isTeamGame)}
       style={{
         overflow: 'visible clip',
       }}
