@@ -1,3 +1,4 @@
+import { useLocalStorage } from '@gol-ya-pooch/frontend/hooks';
 import { useGameStore } from '@gol-ya-pooch/frontend/stores';
 import clsx from 'clsx';
 import Realistic from 'react-canvas-confetti/dist/presets/realistic';
@@ -7,6 +8,10 @@ import { Link } from 'wouter';
 export const FinishGameResultModal = () => {
   const { finishGameResult } = useGameStore();
   const { t } = useTranslation();
+  const [hasClickedStar, setHasClickedStar] = useLocalStorage<boolean>(
+    'github_star_clicked',
+    false,
+  );
 
   if (!finishGameResult) return null;
 
@@ -39,6 +44,17 @@ export const FinishGameResultModal = () => {
             }}
           />
         </h3>
+        {!hasClickedStar && (
+          <a
+            className="block mt-6 text-sm text-purple-80 underline"
+            href="https://github.com/omidnikrah/gol-ya-pooch"
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setHasClickedStar(true)}
+          >
+            {t('game_result.star_github')}
+          </a>
+        )}
         <Link
           className="bg-gray-400 text-white px-4 py-2 inline-flex rounded-full text-sm mt-8 font-light cursor-pointer"
           to="/"

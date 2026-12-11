@@ -51,6 +51,7 @@
 
   "game_result.winner_team": "{{teamColor}} team wins!",
   "game_result.back_home": "Back to home",
+  "game_result.star_github": "Enjoyed it? Give us a ⭐ on GitHub",
 
   "room.not_found.message": "Looks like this game doesn’t exist, or it’s already wrapped up! \uD83E\uDD37\uD83C\uDFFB\u200D♂\uFE0F",
 

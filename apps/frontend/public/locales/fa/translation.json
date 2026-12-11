@@ -51,6 +51,7 @@
 
   "game_result.winner_team": "تیم <teamColor>{{teamColor}}</teamColor> برنده شد.",
   "game_result.back_home": "بازگشت به صفحه اصلی",
+  "game_result.star_github": "خوشت اومد؟ تو گیت‌هاب بهمون ⭐ بده",
 
   "room.not_found.message": "همچین بازی ای وجود نداره یا شایدم تموم شده! \uD83E\uDD37\uD83C\uDFFB\u200D♂\uFE0F",
 
