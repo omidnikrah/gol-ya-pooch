@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for commit guidelines.
 
+# [v1.11.0](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.10.1...v1.11.0) (2026-12-11)
+
+## 🐛 Bug Fixes
+- [`af1866b`](https://github.com/omidnikrah/gol-ya-pooch/commit/af1866b)  fix: stop finish sound playing twice after playing again 
+
+
+
+# [1.11.0](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.10.1...v1.11.0) (2026-12-11)
+
 # [v1.10.1](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.10.0...v1.10.1) (2026-12-11)
 
 
