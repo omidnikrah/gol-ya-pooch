@@ -1,7 +1,11 @@
 import { GamePhases } from '@gol-ya-pooch/frontend/enums';
 import { useCountdown, useSocket } from '@gol-ya-pooch/frontend/hooks';
 import { useGameStore } from '@gol-ya-pooch/frontend/stores';
-import { convertToPersianNumbers } from '@gol-ya-pooch/frontend/utils';
+import {
+  convertToPersianNumbers,
+  isBotGame,
+  trackEvent,
+} from '@gol-ya-pooch/frontend/utils';
 import { Events, GameState } from '@gol-ya-pooch/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect } from 'react';
@@ -36,6 +40,10 @@ export const CoinFlipScene = () => {
 
       on(Events.GAME_COIN_FLIP_RESULT, (data: GameState) => {
         setGameState(data);
+        trackEvent('game-started', {
+          size: data.gameSize,
+          vsBot: isBotGame(data),
+        });
         setTimeout(() => {
           if (data.gameSize > 2) {
             setGamePhase(GamePhases.SPREADING_OBJECT);

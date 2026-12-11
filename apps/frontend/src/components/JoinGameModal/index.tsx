@@ -1,7 +1,10 @@
 import { GamePhases } from '@gol-ya-pooch/frontend/enums';
 import { useSocket, useSound } from '@gol-ya-pooch/frontend/hooks';
 import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
-import { convertToPersianNumbers } from '@gol-ya-pooch/frontend/utils';
+import {
+  convertToPersianNumbers,
+  trackEvent,
+} from '@gol-ya-pooch/frontend/utils';
 import {
   Events,
   gameSize,
@@ -57,6 +60,7 @@ export const JoinGameModal = () => {
 
   const handleJoinGame = () => {
     setIsLoading(true);
+    trackEvent('auto-join', { size: selectedGameSize });
 
     emit(Events.JOIN_GAME_ROOM, {
       gameSize: selectedGameSize,

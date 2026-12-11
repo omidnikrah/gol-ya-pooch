@@ -1,5 +1,6 @@
 import { useToast } from '@gol-ya-pooch/frontend/components';
 import { usePlayWithBot } from '@gol-ya-pooch/frontend/hooks';
+import { trackEvent } from '@gol-ya-pooch/frontend/utils';
 import { XMarkIcon } from '@heroicons/react/24/solid';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +21,7 @@ export const ShareGameLinkAlert = () => {
 
   const handleCopyGameRoomLink = async () => {
     await navigator.clipboard.writeText(window.location.href);
+    trackEvent('share-link-copy');
     showToast(t('share_link.copied.toast_message'));
   };
 
@@ -56,7 +58,7 @@ export const ShareGameLinkAlert = () => {
         <button
           className="bg-purple-80 text-white px-4 py-2 rounded-full text-sm disabled:opacity-50 disabled:cursor-progress"
           type="button"
-          onClick={playWithBot}
+          onClick={() => playWithBot('waiting-room')}
           disabled={isBotGameLoading}
         >
           {t('share_link.play_with_bot')}

@@ -1,7 +1,10 @@
 import { GamePhases } from '@gol-ya-pooch/frontend/enums';
 import { useSocket, useSound } from '@gol-ya-pooch/frontend/hooks';
 import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
-import { convertToPersianNumbers } from '@gol-ya-pooch/frontend/utils';
+import {
+  convertToPersianNumbers,
+  trackEvent,
+} from '@gol-ya-pooch/frontend/utils';
 import { Events, gameSize, PrivatePlayerData } from '@gol-ya-pooch/shared';
 import type { GameState } from '@gol-ya-pooch/shared';
 import clsx from 'clsx';
@@ -53,6 +56,7 @@ export const CreateGameModal = () => {
 
   const handleCreateGame = () => {
     setIsLoading(true);
+    trackEvent('create-game', { size: selectedGameSize });
 
     emit(Events.CREATE_GAME_ROOM, {
       gameSize: selectedGameSize,

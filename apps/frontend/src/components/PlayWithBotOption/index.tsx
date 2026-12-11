@@ -15,7 +15,7 @@ export const PlayWithBotOption = () => {
       <button
         className="px-8 py-2 border-2 border-secondary text-secondary rounded-full hover:bg-secondary hover:text-white transition-colors disabled:opacity-50 disabled:cursor-progress"
         type="button"
-        onClick={playWithBot}
+        onClick={() => playWithBot('home')}
         disabled={isLoading}
       >
         {t('join_game.modal.play_with_bot_btn')}

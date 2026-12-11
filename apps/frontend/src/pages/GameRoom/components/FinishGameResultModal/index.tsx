@@ -1,5 +1,6 @@
 import { useLocalStorage } from '@gol-ya-pooch/frontend/hooks';
 import { useGameStore } from '@gol-ya-pooch/frontend/stores';
+import { trackEvent } from '@gol-ya-pooch/frontend/utils';
 import clsx from 'clsx';
 import Realistic from 'react-canvas-confetti/dist/presets/realistic';
 import { Trans, useTranslation } from 'react-i18next';
@@ -50,7 +51,10 @@ export const FinishGameResultModal = () => {
             href="https://github.com/omidnikrah/gol-ya-pooch"
             target="_blank"
             rel="noreferrer"
-            onClick={() => setHasClickedStar(true)}
+            onClick={() => {
+              setHasClickedStar(true);
+              trackEvent('github-star-click');
+            }}
           >
             {t('game_result.star_github')}
           </a>

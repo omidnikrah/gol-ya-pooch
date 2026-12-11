@@ -1,6 +1,7 @@
 import { GamePhases } from '@gol-ya-pooch/frontend/enums';
 import { useSocket, useSound } from '@gol-ya-pooch/frontend/hooks';
 import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
+import { trackEvent } from '@gol-ya-pooch/frontend/utils';
 import {
   Events,
   type GameState,
@@ -58,6 +59,7 @@ export const JoinGameRoomModal = () => {
 
   const handleJoinGame = () => {
     setIsLoading(true);
+    trackEvent('join-by-link', { size: gameState?.gameSize ?? 0 });
 
     emit(Events.JOIN_GAME_ROOM, {
       gameSize: gameState?.gameSize,

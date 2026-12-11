@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { useLocation } from 'wouter';
 
+import { trackEvent } from '../utils';
 import { useSound } from './useSound';
 
 export const usePlayWithBot = () => {
@@ -18,8 +19,9 @@ export const usePlayWithBot = () => {
   const { setPlayerData } = usePlayerStore();
   const { play: playJoinSound } = useSound('/sounds/join.mp3');
 
-  const playWithBot = () => {
+  const playWithBot = (source: 'home' | 'waiting-room') => {
     setIsLoading(true);
+    trackEvent('play-with-bot', { source });
 
     socket.once(Events.PLAYER_JOINED, (player: PrivatePlayerData) => {
       setPlayerData(player);

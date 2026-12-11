@@ -5,7 +5,11 @@ import {
   useMessagesStore,
   usePlayerStore,
 } from '@gol-ya-pooch/frontend/stores';
-import { isItemInArray } from '@gol-ya-pooch/frontend/utils';
+import {
+  isBotGame,
+  isItemInArray,
+  trackEvent,
+} from '@gol-ya-pooch/frontend/utils';
 import {
   Events,
   FinishGamePayload,
@@ -229,6 +233,12 @@ export const useGameControls = () => {
       Events.GAME_FINISHED,
       ({ data }: { data: FinishGamePayload; isGuessCorrect: boolean }) => {
         playClappingSound();
+        const finishedGame = useGameStore.getState().gameState;
+        trackEvent('game-finished', {
+          size: finishedGame?.gameSize ?? 0,
+          vsBot: isBotGame(finishedGame),
+          won: usePlayerStore.getState().player?.team === data.winnerTeam,
+        });
         setGamePhase(GamePhases.GAME_FINISHED);
         setFinishGameResult(data);
       },
