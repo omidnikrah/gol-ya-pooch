@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for commit guidelines.
 
+# [v1.10.0](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.9.0...v1.10.0) (2026-12-11)
+
+## ✨ New Features
+- [`b9e71a9`](https://github.com/omidnikrah/gol-ya-pooch/commit/b9e71a9)  feat: add a bot opponent for 1v1 games 
+
+## 🐛 Bug Fixes
+- [`094926d`](https://github.com/omidnikrah/gol-ya-pooch/commit/094926d)  fix: stop hand models crashing when the turn changes mid-shuffle 
+
+
+
+# [1.10.0](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.9.0...v1.10.0) (2026-12-11)
+
 # [v1.9.0](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.8.3...v1.9.0) (2026-12-11)
 
 ## ✨ New Features
