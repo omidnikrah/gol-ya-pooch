@@ -148,7 +148,7 @@ export const useGameControls = () => {
     handleEmitPlaying('right');
   });
 
-  useKeyPress('Space', () => {
+  const giveObject = () => {
     if (
       phase === GamePhases.SPREADING_OBJECT &&
       gameState?.gameMaster === player?.id &&
@@ -162,7 +162,9 @@ export const useGameControls = () => {
       });
       targetFillHandData.current = null;
     }
-  });
+  };
+
+  useKeyPress('Space', giveObject);
 
   useEffect(() => {
     if (requestedPlayerIdToEmptyPlay === player?.id && !isPlaying) {
@@ -332,5 +334,5 @@ export const useGameControls = () => {
     };
   }, [params.gameId]);
 
-  return null;
+  return { playHand: handleEmitPlaying, giveObject };
 };
