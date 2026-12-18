@@ -30,6 +30,8 @@ export interface IObjectLocation {
 
 export interface GameState {
   gameId: string;
+  /** Short code for joining from a phone. The web app keeps using gameId. */
+  roomCode?: string;
   gameSize: GameSize;
   gameMaster: Player['id'];
   currentTurn: TeamNames;

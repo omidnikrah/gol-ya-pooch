@@ -1,3 +1,5 @@
+import { randomInt } from 'crypto';
+
 import GameConfig from '@gol-ya-pooch/backend/config/game.config';
 import {
   BOT_ID_PREFIX,
@@ -80,10 +82,13 @@ export class GameService {
   }
 
   async createGameRoom(gameSize: GameSize): Promise<PublicGameState> {
+    // The web app routes, shares, and stores rooms by this UUID.
     const gameId = uuidV4();
+    const roomCode = await this.generateRoomCode();
 
     const initialState: GameState = {
       gameId,
+      roomCode,
       gameSize,
       gameMaster: null,
       currentTurn: null,
@@ -102,6 +107,7 @@ export class GameService {
     };
 
     await this.updateGameStateOnRedis(gameId, initialState);
+    await this.redisClient.set(`room-code:${roomCode}`, gameId);
 
     return this.serializeGameState(initialState);
   }
@@ -115,7 +121,7 @@ export class GameService {
       isReady: true,
     });
 
-    await this.updateGameStateOnRedis(gameId, gameState);
+    await this.updateGameStateOnRedis(gameState.gameId, gameState);
   }
 
   async joinGameRoom(
@@ -185,8 +191,8 @@ export class GameService {
     const newPlayer = this.generatePlayer(playerName, playerId);
     team.members.push(newPlayer);
 
-    await this.redisClient.set(`player:${playerId}`, gameId);
-    await this.updateGameStateOnRedis(gameId, gameState);
+    await this.redisClient.set(`player:${playerId}`, gameState.gameId);
+    await this.updateGameStateOnRedis(gameState.gameId, gameState);
 
     return {
       gameState: this.serializeGameState(gameState),
@@ -213,7 +219,7 @@ export class GameService {
 
     player.isReady = true;
 
-    await this.updateGameStateOnRedis(gameId, gameState);
+    await this.updateGameStateOnRedis(gameState.gameId, gameState);
 
     return {
       gameState: this.serializeGameState(gameState),
@@ -226,10 +232,19 @@ export class GameService {
     objectLocation: IObjectLocation;
   }> {
     await this.areTeamsReady(gameId);
+    const roomId = (await this.getGameState(gameId)).gameId;
 
-    const gameState = await this.getGameState(gameId);
+    // Every client asks for the flip at the same moment, only one may run it.
+    const isFirstFlip = await this.redisClient.set(
+      `coin-flip:${roomId}`,
+      '1',
+      'EX',
+      60,
+      'NX',
+    );
+    const gameState = await this.getGameState(roomId);
 
-    if (gameState.currentTurn) {
+    if (!isFirstFlip || gameState.currentTurn) {
       throw new WsException(
         'The starting turn for this team has already been assigned.',
       );
@@ -248,7 +263,7 @@ export class GameService {
       playerId: objectHolderId,
     };
 
-    await this.updateGameStateOnRedis(gameId, gameState);
+    await this.updateGameStateOnRedis(gameState.gameId, gameState);
 
     return {
       gameState: this.serializeGameState(gameState),
@@ -273,7 +288,7 @@ export class GameService {
       playerId,
     };
 
-    await this.updateGameStateOnRedis(gameId, gameState);
+    await this.updateGameStateOnRedis(gameState.gameId, gameState);
 
     return {
       gameState: this.serializeGameState(gameState),
@@ -354,7 +369,7 @@ export class GameService {
 
     gameState.emptyPlays = gameState.gameSize / 2;
 
-    await this.updateGameStateOnRedis(gameId, gameState);
+    await this.updateGameStateOnRedis(gameState.gameId, gameState);
 
     return {
       gameState: this.serializeGameState(gameState),
@@ -372,7 +387,7 @@ export class GameService {
 
     gameState.emptyPlays--;
 
-    await this.updateGameStateOnRedis(gameId, gameState);
+    await this.updateGameStateOnRedis(gameState.gameId, gameState);
 
     return true;
   }
@@ -405,7 +420,7 @@ export class GameService {
     }
 
     if (isPlayerRemoved) {
-      await this.updateGameStateOnRedis(gameId, gameState);
+      await this.updateGameStateOnRedis(gameState.gameId, gameState);
       await this.redisClient.del(`player:${playerId}`);
     }
 
@@ -431,14 +446,21 @@ export class GameService {
 
   async getGameState(gameId: GameState['gameId']): Promise<GameState> {
     const gameData = await this.redisClient.get(`game:${gameId}`);
-    if (!gameData) {
+    if (gameData) return JSON.parse(gameData);
+
+    // Phones may join with the short code. Resolve it to the UUID room.
+    const mappedId = await this.redisClient.get(`room-code:${gameId}`);
+    const mappedGame = mappedId
+      ? await this.redisClient.get(`game:${mappedId}`)
+      : null;
+    if (!mappedGame) {
       throw new WsException({
         type: 'game_not_found',
         message: 'game does not exist',
       });
     }
 
-    return JSON.parse(gameData);
+    return JSON.parse(mappedGame);
   }
 
   private generatePlayer(playerName: Player['name'], playerId: Player['id']) {
@@ -471,6 +493,9 @@ export class GameService {
       const gameState: GameState = JSON.parse(roomData as string);
       if (now - gameState.lastActivity > INACTIVITY_LIMIT) {
         inactiveRoomKeys.push(`game:${gameState.gameId}`);
+        if (gameState.roomCode) {
+          inactiveRoomKeys.push(`room-code:${gameState.roomCode}`);
+        }
 
         const teamAPlayerKeys = gameState.teams.teamA.members.map(
           (player) => `player:${player.id}`,
@@ -498,12 +523,16 @@ export class GameService {
   }
 
   private async updateGameStateOnRedis(
-    gameId: GameState['gameId'],
+    _gameId: GameState['gameId'],
     gameState: GameState,
   ) {
     gameState.lastActivity = Date.now();
 
-    await this.redisClient.set(`game:${gameId}`, JSON.stringify(gameState));
+    // Always persist under the UUID, even when the caller arrived by short code.
+    await this.redisClient.set(
+      `game:${gameState.gameId}`,
+      JSON.stringify(gameState),
+    );
   }
 
   private serializeGameState(gameState: GameState): PublicGameState {
@@ -512,6 +541,27 @@ export class GameService {
     delete clonedGameState.objectLocation;
 
     return clonedGameState;
+  }
+
+  // Short enough to read out to a friend. It is an alias, not the room id.
+  private async generateRoomCode(): Promise<string> {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const code = String(randomInt(100000, 1000000));
+      const legacyRoomTaken = await this.redisClient.exists(`game:${code}`);
+      if (legacyRoomTaken) continue;
+
+      // Reserve the code before the room is written, so two creates cannot share it.
+      const reserved = await this.redisClient.set(
+        `room-code:${code}`,
+        'pending',
+        'EX',
+        30,
+        'NX',
+      );
+      if (reserved) return code;
+    }
+
+    throw new WsException('Could not allocate a room code.');
   }
 
   private getHandPosition(): HandPosition {

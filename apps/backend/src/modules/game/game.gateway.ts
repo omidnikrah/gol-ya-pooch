@@ -159,25 +159,24 @@ export class GameGateway
 
     client.emit(Events.PLAYER_READY_CONFIRMED, { ...playerData, team });
 
-    this.server.to(gameId).emit(Events.GAME_STATE_UPDATED, gameState);
+    this.server.to(gameState.gameId).emit(Events.GAME_STATE_UPDATED, gameState);
   }
 
   @SubscribeMessage(Events.GAME_COIN_FLIP)
-  async handleChooseStarterTeam(
-    @MessageBody() data: CoinFlipDTO,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleChooseStarterTeam(@MessageBody() data: CoinFlipDTO) {
     const { gameId } = data;
     const { gameState, objectLocation } =
       await this.gameService.chooseStarterTeam(gameId);
 
-    if (objectLocation.playerId === client.id) {
-      client.emit(Events.PLAYER_RECEIVE_OBJECT, objectLocation);
-    }
+    this.server
+      .to(objectLocation.playerId)
+      .emit(Events.PLAYER_RECEIVE_OBJECT, objectLocation);
 
-    this.server.to(gameId).emit(Events.GAME_COIN_FLIP_RESULT, gameState);
+    this.server
+      .to(gameState.gameId)
+      .emit(Events.GAME_COIN_FLIP_RESULT, gameState);
 
-    this.scheduleBotTurn(gameId, BOT_FIRST_MOVE_DELAY);
+    this.scheduleBotTurn(gameState.gameId, BOT_FIRST_MOVE_DELAY);
   }
 
   @SubscribeMessage(Events.CHANGE_OBJECT_LOCATION)
@@ -197,13 +196,14 @@ export class GameGateway
   @SubscribeMessage(Events.PLAYER_PLAYING)
   async handlePlayerPlaying(@MessageBody() data: PlayerPlayingDTO) {
     const { gameId, playerId } = data;
-    this.server.to(gameId).emit(Events.PLAYER_PLAYING, playerId);
+    const roomId = (await this.gameService.getGameState(gameId)).gameId;
+    this.server.to(roomId).emit(Events.PLAYER_PLAYING, playerId);
 
-    const pendingGuess = this.pendingBotGuesses.get(gameId);
+    const pendingGuess = this.pendingBotGuesses.get(roomId);
     if (pendingGuess) {
       clearTimeout(pendingGuess.timer);
       pendingGuess.timer = setTimeout(
-        () => this.makeBotGuess(gameId, pendingGuess.round),
+        () => this.makeBotGuess(roomId, pendingGuess.round),
         BOT_GUESS_DELAY,
       );
     }
@@ -228,12 +228,12 @@ export class GameGateway
         roundsPlayed: gameState.round,
       };
 
-      this.server.to(gameId).emit(Events.GAME_FINISHED, {
+      this.server.to(gameState.gameId).emit(Events.GAME_FINISHED, {
         data: finishedGamePayload,
         isGuessCorrect,
       });
     } else {
-      this.server.to(gameId).emit(Events.GUESS_LOCATION_RESULT, {
+      this.server.to(gameState.gameId).emit(Events.GUESS_LOCATION_RESULT, {
         gameState,
         isGuessCorrect,
         isFromEmptyHand,
@@ -244,7 +244,7 @@ export class GameGateway
         .to(newObjectLocation.playerId)
         .emit(Events.PLAYER_RECEIVE_OBJECT, newObjectLocation);
 
-      this.scheduleBotTurn(gameId, BOT_NEXT_ROUND_DELAY);
+      this.scheduleBotTurn(gameState.gameId, BOT_NEXT_ROUND_DELAY);
     }
   }
 
@@ -262,20 +262,21 @@ export class GameGateway
   @SubscribeMessage(Events.REQUEST_EMPTY_PLAY)
   async handleRequestEmptyPlay(@MessageBody() data: RequestEmptyPlayDTO) {
     const { gameId, playerId } = data;
+    const roomId = (await this.gameService.getGameState(gameId)).gameId;
 
-    const canEmptyPlay = await this.gameService.validateEmptyPlay(gameId);
+    const canEmptyPlay = await this.gameService.validateEmptyPlay(roomId);
 
     if (canEmptyPlay) {
-      this.server.to(gameId).emit(Events.REQUEST_EMPTY_PLAY, playerId);
+      this.server.to(roomId).emit(Events.REQUEST_EMPTY_PLAY, playerId);
 
       if (playerId.startsWith(BOT_ID_PREFIX)) {
         setTimeout(
-          () => this.makeBotShuffle(gameId, playerId),
+          () => this.makeBotShuffle(roomId, playerId),
           BOT_SHUFFLE_DELAY,
         );
       }
     } else {
-      this.server.to(gameId).emit(Events.REACH_EMPTY_PLAYS_LIMIT, {
+      this.server.to(roomId).emit(Events.REACH_EMPTY_PLAYS_LIMIT, {
         message: 'خالی بازی‌هاتون تموم شده.',
       });
     }
@@ -284,7 +285,8 @@ export class GameGateway
   @SubscribeMessage(Events.PLAYER_FILL_HAND)
   async handlePlayerFillHand(@MessageBody() data: PlayerFillHandDTO) {
     const { gameId, fromPlayerId, toPlayerId, direction, filledHands } = data;
-    this.server.to(gameId).emit(Events.PLAYER_FILL_HAND, {
+    const roomId = (await this.gameService.getGameState(gameId)).gameId;
+    this.server.to(roomId).emit(Events.PLAYER_FILL_HAND, {
       fromPlayerId,
       toPlayerId,
       direction,
@@ -295,13 +297,14 @@ export class GameGateway
   @SubscribeMessage(Events.REQUEST_EMPTY_HAND)
   async handlePlayerEmptyHand(@MessageBody() data: PlayerEmptyHandDTO) {
     const { gameId, playerId, hand } = data;
+    const roomId = (await this.gameService.getGameState(gameId)).gameId;
 
     const { hasObjectInHand, objectLocation } =
-      await this.gameService.emptyPlayerHand(gameId, playerId, hand);
+      await this.gameService.emptyPlayerHand(roomId, playerId, hand);
 
     if (hasObjectInHand) {
       await this.handleGuessObjectLocation({
-        gameId,
+        gameId: roomId,
         playerId,
         hand: objectLocation.hand === 'left' ? 'right' : 'left',
         isFromEmptyHand: true,
@@ -309,7 +312,7 @@ export class GameGateway
       return;
     }
 
-    this.server.to(gameId).emit(Events.PLAYER_EMPTY_HAND, {
+    this.server.to(roomId).emit(Events.PLAYER_EMPTY_HAND, {
       playerId,
       hand,
     });
