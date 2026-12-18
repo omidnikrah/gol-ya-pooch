@@ -80,6 +80,26 @@ module.exports = TSLint.config(
     // Override or add rules here
     rules: {},
   },
+  {
+    // The commit hook lints from the root, where apps/mobile/eslint.config.js
+    // is not used. Keep both rules the same.
+    files: ['apps/mobile/**/*.ts', 'apps/mobile/**/*.tsx'],
+    rules: {
+      '@nx/enforce-module-boundaries': [
+        'error',
+        {
+          allow: ['@gol-ya-pooch/frontend/**'],
+          depConstraints: [
+            {
+              sourceTag: 'scope:frontend',
+              onlyDependOnLibsWithTags: ['scope:frontend', 'scope:shared'],
+              bannedExternalImports: ['@nestjs/*', '@splinetool/*'],
+            },
+          ],
+        },
+      ],
+    },
+  },
   TSLint.configs.eslintRecommended,
   ...TSLint.configs.recommended,
 );
