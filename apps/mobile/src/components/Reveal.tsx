@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { duckMusic, playEffect } from '../audio';
 import { findHand, findRow, irisAt, leaveAt } from '../motion';
 import { vibrate } from '../settings';
-import { HandSprite } from './HandSprite';
+import { HandSprite, TablePosition } from './HandSprite';
 import { TEAMS } from './teams';
 
 export interface IGuessResult {
@@ -42,6 +42,9 @@ export const Reveal = ({ result, onDone }: IRevealProps) => {
   )
     ? 'teamA'
     : 'teamB';
+  // Our fists sit on our side of the table; theirs face us from across it.
+  const holderPosition: TablePosition =
+    holderTeam === player?.team ? 'bottom' : 'top';
   // A hand that was called empty while holding the gol also shows it.
   const hasGol = isGuessCorrect || !!isFromEmptyHand;
   const otherHand = oldObjectLocation.hand === 'left' ? 'right' : 'left';
@@ -115,7 +118,7 @@ export const Reveal = ({ result, onDone }: IRevealProps) => {
       >
         <HandSprite
           team={holderTeam}
-          position="top"
+          position={holderPosition}
           hand={shownHand}
           isOpen={isOpen}
           hasGol={isOpen && hasGol}
