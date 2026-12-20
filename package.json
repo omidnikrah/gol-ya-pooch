@@ -3,7 +3,9 @@
   "version": "1.10.1",
   "license": "MIT",
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "apk": "env -u VITE_SOCKET_SERVER_URL -u VITE_SHARE_URL vite build --config apps/mobile/vite.config.ts && cd apps/mobile && cap sync android && cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew assembleRelease && if [ -f app/build/outputs/apk/release/app-release.apk ]; then apk=app/build/outputs/apk/release/app-release.apk; else apk=app/build/outputs/apk/release/app-release-unsigned.apk; fi && cp \"$apk\" \"../../../golyapooch-$npm_package_version.apk\" && cd ../../.. && yarn vt",
+    "vt": "shasum -a 256 golyapooch-$npm_package_version.apk && curl -s --request POST --url https://www.virustotal.com/api/v3/files --header \"x-apikey: $(cat .vt-key)\" --form file=@golyapooch-$npm_package_version.apk"
   },
   "author": {
     "name": "Omid Nikrah",
