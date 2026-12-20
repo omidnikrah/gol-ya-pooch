@@ -2,6 +2,7 @@ import { ToastProvider } from '@gol-ya-pooch/frontend/components/Toast';
 import { Suspense, useState } from 'react';
 import { Route } from 'wouter';
 
+import { InviteLinks } from './components/InviteLinks';
 import { SettingsSheet } from './components/SettingsSheet';
 import { Splash } from './components/Splash';
 import { usePresence } from './hooks/usePresence';
@@ -18,6 +19,7 @@ const App = () => {
     <>
       <Suspense fallback={null}>
         <ToastProvider className="toasts pointer-events-none fixed inset-x-6 top-[51%] z-10 flex flex-col items-center">
+          <InviteLinks />
           <Route path="/">
             <HomePage onOpenSettings={openSettings} />
           </Route>

@@ -6,10 +6,9 @@ import { useTranslation } from 'react-i18next';
 
 import { GameButton } from './GameButton';
 import { useNumber } from '../hooks/useNumber';
+import { shareInvite } from '../shareInvite';
+import { inviteUrl } from '../utils/invite';
 import { isShortCode } from '../utils/roomCode';
-
-// Inside a packaged app the address bar is not a link anyone else can open.
-const SHARE_ORIGIN = import.meta.env.VITE_SHARE_URL || window.location.origin;
 
 interface IInviteProps {
   code: string;
@@ -20,24 +19,14 @@ export const Invite = ({ code }: IInviteProps) => {
   const formatNumber = useNumber();
   const { showToast } = useToast();
   const { playWithBot, isLoading } = usePlayWithBot();
-  const url = `${SHARE_ORIGIN}/game/${code}`;
+  const url = inviteUrl(code);
   const text = t('mobile.share_text', { code });
 
   const handleShare = async () => {
     trackEvent('share-link-copy');
-
-    if (navigator.share) {
-      // Rejects when the user closes the share sheet, nothing to handle.
-      await navigator.share({ text, url }).catch(() => undefined);
-      return;
-    }
-
-    await navigator.clipboard.writeText(`${text}\n${url}`);
-    showToast(t('share_link.copied.toast_message'));
+    const result = await shareInvite(text, url).catch(() => 'failed' as const);
+    if (result === 'copied') showToast(t('share_link.copied.toast_message'));
   };
-
-  // Both APIs are missing on plain http, the code still works there.
-  const canShare = !!navigator.share || !!navigator.clipboard;
 
   return (
     <div className="plate rise relative z-10 mx-auto flex w-full max-w-xs -rotate-1 flex-col px-5 pb-7 pt-3 text-center">
@@ -58,9 +47,7 @@ export const Invite = ({ code }: IInviteProps) => {
         </span>
       </p>
       <div className="mt-1 flex gap-1.5 [&>*]:flex-1 [&>*]:!px-1">
-        {canShare && (
-          <GameButton onClick={handleShare}>{t('mobile.share')}</GameButton>
-        )}
+        <GameButton onClick={handleShare}>{t('mobile.share')}</GameButton>
         <GameButton
           color="teal"
           disabled={isLoading}

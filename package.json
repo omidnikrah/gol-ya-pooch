@@ -15,6 +15,10 @@
     "url": "git+https://github.com/omidnikrah/gol-ya-pooch.git"
   },
   "dependencies": {
+    "@capacitor/android": "7",
+    "@capacitor/app": "7",
+    "@capacitor/core": "7",
+    "@capacitor/share": "7",
     "@heroicons/react": "^2.2.0",
     "@nestjs/common": "^10.0.2",
     "@nestjs/core": "^10.0.2",
@@ -46,6 +50,7 @@
     "zustand": "^5.0.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "7",
     "@eslint/js": "^9.8.0",
     "@nestjs/config": "^3.3.0",
     "@nestjs/schematics": "^10.0.1",
