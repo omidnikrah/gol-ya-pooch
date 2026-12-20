@@ -87,6 +87,7 @@ export const Seat = ({
     phase,
     currentTurn: gameState?.currentTurn,
     playingPlayerId,
+    requestedPlayerIdToEmptyPlay,
     handFillingData,
     emptyHands,
   });

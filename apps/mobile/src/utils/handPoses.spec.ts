@@ -8,6 +8,7 @@ const base = {
   phase: GamePhases.PLAYING,
   currentTurn: 'teamA' as const,
   playingPlayerId: null,
+  requestedPlayerIdToEmptyPlay: null,
   handFillingData: null,
   emptyHands: null,
 };
@@ -51,5 +52,28 @@ describe('getHandPoses', () => {
     expect(
       getHandPoses({ ...filling, playerId: 'other' }).reachingHand,
     ).toBeNull();
+  });
+
+  it('shuffles the asked player before they confirm empty play', () => {
+    expect(
+      getHandPoses({
+        ...base,
+        requestedPlayerIdToEmptyPlay: 'me',
+      }).isShuffling,
+    ).toBe(true);
+    expect(
+      getHandPoses({
+        ...base,
+        playerId: 'mate',
+        requestedPlayerIdToEmptyPlay: 'me',
+      }).isShuffling,
+    ).toBe(false);
+    expect(
+      getHandPoses({
+        ...base,
+        currentTurn: 'teamB',
+        requestedPlayerIdToEmptyPlay: 'me',
+      }).isShuffling,
+    ).toBe(false);
   });
 });
