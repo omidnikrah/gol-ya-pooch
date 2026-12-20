@@ -20,7 +20,7 @@ export const useSocket = () => {
     return () => {
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
-      socket.off(Events.GAME_EXCEPTION);
+      socket.off(Events.GAME_EXCEPTION, handleGameException);
     };
   }, []);
 

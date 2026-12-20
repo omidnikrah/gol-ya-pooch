@@ -1,11 +1,12 @@
 import { GamePhases } from '@gol-ya-pooch/frontend/enums';
 import { useGameControls, useSocket } from '@gol-ya-pooch/frontend/hooks';
+import { socket } from '@gol-ya-pooch/frontend/services';
 import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
-import { IObjectLocation, TeamNames } from '@gol-ya-pooch/shared';
+import { Events, IObjectLocation, TeamNames } from '@gol-ya-pooch/shared';
 import clsx from 'clsx';
 import { CSSProperties, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation } from 'wouter';
+import { useLocation, useParams } from 'wouter';
 
 import roomImage from '../assets/room.webp';
 import { playEffect } from '../audio';
@@ -37,7 +38,7 @@ interface IGameRoomPageProps {
 }
 
 export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
-  const { error } = useSocket();
+  const { isConnected } = useSocket();
   const {
     phase,
     gameState,
@@ -46,11 +47,29 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
     playingPlayerId,
   } = useGameStore();
   const { player } = usePlayerStore();
-  const { playHand, giveObject } = useGameControls();
-  const { result, clearResult } = useGameEffects();
   const { t } = useTranslation();
   const [, navigate] = useLocation();
+  const { gameId } = useParams();
   const [picked, setPicked] = useState<IObjectLocation>();
+  const [roomTimedOut, setRoomTimedOut] = useState(false);
+  const [roomMissing, setRoomMissing] = useState(false);
+
+  useEffect(() => {
+    setRoomMissing(false);
+    setRoomTimedOut(false);
+
+    const handleMissingRoom = (err: { type?: string }) => {
+      if (err?.type === 'game_not_found') setRoomMissing(true);
+    };
+
+    socket.on(Events.GAME_EXCEPTION, handleMissingRoom);
+    return () => {
+      socket.off(Events.GAME_EXCEPTION, handleMissingRoom);
+    };
+  }, [gameId]);
+
+  const { playHand, giveObject } = useGameControls();
+  const { result, clearResult } = useGameEffects();
   const teamPicker = usePresence(
     phase === GamePhases.WAITING_FOR_PLAYERS,
     SCENE_OUT,
@@ -58,18 +77,64 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
 
   useEffect(() => setPicked(undefined), [gameState?.round]);
 
-  if (error?.type === 'game_not_found') {
+  useEffect(() => {
+    if (gameState || roomMissing || !isConnected) return;
+
+    const timer = window.setTimeout(() => setRoomTimedOut(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [gameState, roomMissing, isConnected, gameId]);
+
+  const seated =
+    !!player &&
+    !!gameState &&
+    [...gameState.teams.teamA.members, ...gameState.teams.teamB.members].some(
+      ({ id }) => id === player.id,
+    );
+  const seatsTaken = gameState
+    ? gameState.teams.teamA.members.length +
+      gameState.teams.teamB.members.length
+    : 0;
+  const roomIsFull = !!gameState && !seated && seatsTaken >= gameState.gameSize;
+  const roomAlreadyStarted = !!gameState && !seated && !!gameState.currentTurn;
+
+  if (!gameState && (roomMissing || roomTimedOut)) {
     return (
       <main className="poster poster-teal screen flex items-center justify-center">
         <div className="plate flex w-full max-w-sm flex-col gap-5 p-6 pb-8 text-center">
           <h1 className="display text-4xl text-[--red]">
             {t('mobile.no_table')}
           </h1>
-          {t('room.not_found.message')}
+          {t(roomMissing ? 'room.not_found.message' : 'mobile.invite_timeout')}
           <GameButton onClick={() => navigate('/')}>
             {t('mobile.back_home')}
           </GameButton>
         </div>
+      </main>
+    );
+  }
+
+  if (roomIsFull || roomAlreadyStarted) {
+    return (
+      <main className="poster poster-teal screen flex items-center justify-center">
+        <div className="plate flex w-full max-w-sm flex-col gap-5 p-6 pb-8 text-center">
+          <h1 className="display text-4xl text-[--red]">
+            {t(roomIsFull ? 'mobile.table_full' : 'mobile.table_started')}
+          </h1>
+          {t(
+            roomIsFull ? 'mobile.table_full_hint' : 'mobile.table_started_hint',
+          )}
+          <GameButton onClick={() => navigate('/')}>
+            {t('mobile.back_home')}
+          </GameButton>
+        </div>
+      </main>
+    );
+  }
+
+  if (!gameState) {
+    return (
+      <main className="poster poster-teal screen flex items-center justify-center">
+        <p className="display stroke text-2xl">{t('mobile.joining_table')}</p>
       </main>
     );
   }

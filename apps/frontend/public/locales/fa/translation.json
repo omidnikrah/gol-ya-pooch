@@ -136,6 +136,12 @@
   "mobile.share_text": "بیا گل یا پوچ! کد میز: {{code}}",
   "mobile.reconnecting": "داریم دوباره وصل می‌شیم، جات محفوظه",
   "mobile.connection_lost": "وسط بازی قطع شدی، این دست دیگه ادامه نداره",
+  "mobile.joining_table": "داریم میزو پیدا می‌کنیم…",
+  "mobile.invite_timeout": "میز پیدا نشد. لینک رو دوباره باز کن یا برگرد دم در.",
+  "mobile.table_full": "این میز پره",
+  "mobile.table_full_hint": "همه صندلی‌ها پر شدن. یه میز دیگه پیدا کن.",
+  "mobile.table_started": "این دست شروع شده",
+  "mobile.table_started_hint": "دیگه نمی‌شه نشست پای این میز. برگرد دم در.",
 
   "room_info.object_holder_team": "توپ دست تیم <teamColor>{{teamColor}}</teamColor>",
   "room_info.game_round.title": "راند <bold>{{gameRound}}</bold> بازی",

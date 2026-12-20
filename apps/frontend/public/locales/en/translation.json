@@ -136,6 +136,12 @@
   "mobile.share_text": "Come play Gol ya Pooch! Table code: {{code}}",
   "mobile.reconnecting": "Reconnecting, we’re saving your seat",
   "mobile.connection_lost": "You dropped out mid-game, this one can’t go on",
+  "mobile.joining_table": "Finding the table…",
+  "mobile.invite_timeout": "The table didn’t show up. Open the link again, or head back.",
+  "mobile.table_full": "This table is full",
+  "mobile.table_full_hint": "Every seat is taken. Find another table.",
+  "mobile.table_started": "This round already started",
+  "mobile.table_started_hint": "You can’t sit down at this table now. Head back.",
 
   "room_info.object_holder_team": "<teamColor>{{teamColor}}</teamColor> team’s got the gol!",
   "room_info.game_round.title": "Round <bold>{{gameRound}}</bold> of the game",
