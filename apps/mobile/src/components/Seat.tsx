@@ -126,7 +126,7 @@ export const Seat = ({
         className={clsx(
           'relative flex w-full justify-center direction-ltr',
           position === 'top'
-            ? 'mt-[calc(var(--rival)*-0.3+7dvh)] max-w-[calc(var(--rival)*1.2)]'
+            ? 'mt-[calc(var(--rival)*-0.34)] max-w-[calc(var(--rival)*1.2)]'
             : 'max-w-[calc(var(--rival)*1.25)]',
         )}
       >
@@ -191,7 +191,12 @@ export const Seat = ({
           );
         })}
         {isLobby && member.isReady && (
-          <span className="stamp display absolute top-[42%] text-2xl">
+          <span
+            className={clsx(
+              'stamp display absolute text-2xl',
+              position === 'top' ? '-top-11' : '-top-3',
+            )}
+          >
             {t('mobile.ready_stamp')}
           </span>
         )}

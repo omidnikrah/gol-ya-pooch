@@ -8,7 +8,8 @@
 @font-face {
   font-family: 'Lalezar';
   src: url('./assets/fonts/lalezar-arabic-400-normal.woff2') format('woff2');
-  unicode-range: U+0600-06FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE80-FEFC;
+  unicode-range:
+    U+0600-06FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE80-FEFC;
 }
 
 @font-face {
@@ -25,6 +26,15 @@
   --red: #a63232;
   --teal: #28635b;
   --walnut: #493326;
+  /* Chrome 101 WebView ignores dvh, and a dvh value inside a custom
+     property still overrides the vh fallback. Keep one viewport unit. */
+  --vh: 1vh;
+}
+
+@supports (height: 1dvh) {
+  :root {
+    --vh: 1dvh;
+  }
 }
 
 /*
@@ -55,7 +65,25 @@ body {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
   touch-action: manipulation;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+html.native-android,
+html.native-android body {
+  background: #a63232;
+}
+
+html.keyboard-open .backdrop {
+  align-items: flex-start;
+  padding-top: max(1rem, env(safe-area-inset-top));
 }
 
 html[lang='en'] body {
@@ -76,10 +104,11 @@ input:focus-visible {
 
 .screen {
   position: relative;
-  height: 100vh;
-  height: 100dvh;
-  padding: max(0.6rem, env(safe-area-inset-top)) 1rem
-    max(0.9rem, env(safe-area-inset-bottom));
+  height: calc(var(--vh) * 100);
+  padding: max(0.6rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(0.9rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
 }
 
 /* Paper grain over everything, it ties the drawings and the controls. */
@@ -203,21 +232,66 @@ html[lang='en'] .game-button {
   position: absolute;
   top: 0;
   left: 50%;
-  width: max(100%, 61.6vh);
-  width: max(100%, 61.6dvh);
+  width: max(100%, calc(var(--vh) * 61.6));
   aspect-ratio: 800 / 1300;
   transform: translateX(-50%);
 }
 
-/* The far edge of the table is always where the rivals sit. */
+/*
+ * One illustrated table. The wood surface in room.webp starts at 428/800 of
+ * the image width, so every seat is placed from --table-edge rather than
+ * from a separate viewport guess.
+ */
+.table-scene {
+  --safe-top: max(0.6rem, env(safe-area-inset-top));
+  --hud: 4rem;
+  --rival-h: var(--rival);
+  --rival-top: calc(var(--safe-top) + var(--hud));
+  /* The far edge meets the bottom of the seated rival. */
+  --table-edge: calc(var(--rival-top) + var(--rival-h) * 0.98);
+  --room-width: max(100vw, calc(var(--vh) * 65));
+  --wood: 0.535;
+  --hand-far: calc(var(--rival-h) * 0.726);
+  --hand-near: calc(var(--rival-h) * 0.76);
+  --dock-reserve: 8.6rem;
+  /* Sit the near hands above the dock; never climb onto the far hands. */
+  --near-seat-top: max(
+    calc(var(--table-edge) + var(--hand-far) * 0.7),
+    calc(var(--vh) * 100 - var(--dock-reserve) - var(--hand-near) - 2.3rem)
+  );
+}
+
 .room {
-  --room-width: max(100vw, 65vh);
-  --room-width: max(100vw, 65dvh);
   position: absolute;
-  top: calc(var(--edge) - 0.55 * var(--room-width));
+  top: calc(var(--table-edge) - var(--wood) * var(--room-width));
   left: 50%;
   width: var(--room-width);
   max-width: none;
+  transform: translateX(-50%);
+}
+
+.seat-row {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  width: min(100% - 2rem, 28rem);
+  transform: translateX(-50%);
+}
+
+.seat-row-far {
+  top: var(--rival-top);
+}
+
+.seat-row-near {
+  top: var(--near-seat-top);
+}
+
+.invite-slot {
+  position: absolute;
+  top: calc(var(--table-edge) + var(--hand-far) * 0.15);
+  left: 50%;
+  z-index: 4;
+  width: min(100% - 2rem, 20rem);
   transform: translateX(-50%);
 }
 
