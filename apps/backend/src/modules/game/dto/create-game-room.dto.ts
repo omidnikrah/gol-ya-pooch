@@ -1,9 +1,14 @@
-import type { GameSize } from '@gol-ya-pooch/shared';
-import { IsIn } from 'class-validator';
+import { gameSize, type GameSize } from '@gol-ya-pooch/shared';
+import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateGameRoomDTO {
-  @IsIn([2, 4, 6, 8], {
-    message: 'gameSize must be one of the following values: 2, 4, 6, or 8',
+  @IsIn(gameSize, {
+    message: `gameSize must be one of the following values: ${gameSize.join(',')}`,
   })
   gameSize: GameSize;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  actionId?: string;
 }
