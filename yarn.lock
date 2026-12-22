@@ -1151,10 +1151,30 @@
   dependencies:
     tslib "^2.1.0"
 
+"@capacitor/haptics@7":
+  version "7.0.5"
+  resolved "https://registry.yarnpkg.com/@capacitor/haptics/-/haptics-7.0.5.tgz#eae58647eec6d8ae6a49f2985e8e9a1e905c9fc6"
+  integrity sha512-ujXuUkL8UG1YLhuJo/q+jiHr0K5JmclGZHmV1RttmiUBRG1XpC4Fc4gXUJyEX+6IoyfwWhgtPvJFRUB31HYnRQ==
+
+"@capacitor/keyboard@7":
+  version "7.0.6"
+  resolved "https://registry.yarnpkg.com/@capacitor/keyboard/-/keyboard-7.0.6.tgz#730e0fd969f488a0562a98dc2a3f936f2a449c0c"
+  integrity sha512-mH9EHo4EnBA9zJAi6domGVB/PdEkcm0h27nJDHG4Y3fd2oKsheCxDRXlYrbgj8hcyQPe0cGWqAfzfwKzkWQoFQ==
+
 "@capacitor/share@7":
   version "7.0.4"
   resolved "https://registry.yarnpkg.com/@capacitor/share/-/share-7.0.4.tgz#8906308aad5d74be0fc3853e4f5262a74726d7d4"
   integrity sha512-wNXxmXUcChrtbZ5jQv8scFIbIGKo3rk6B7qpWySxfUhYJP5NANgAqQ9Z69m0k/zYsucdh66SBU7XW1ykd9aUug==
+
+"@capacitor/splash-screen@7":
+  version "7.0.5"
+  resolved "https://registry.yarnpkg.com/@capacitor/splash-screen/-/splash-screen-7.0.5.tgz#5ce89f8a9786498b6061a3ed1589f9fce4890786"
+  integrity sha512-bPG2SamFL7VT5I3XsgsGgJhkiyxq3OXCOVKEDupSieVdtEiG7j2vLbSD0xL+91zteF/qLuxsjbugGy5LD8mS2A==
+
+"@capacitor/status-bar@7":
+  version "7.0.6"
+  resolved "https://registry.yarnpkg.com/@capacitor/status-bar/-/status-bar-7.0.6.tgz#395464ae725da229934fad6ae68747cd4c6de1de"
+  integrity sha512-7AVqj46b26QikImQzWfsJmzG8NUJZBGkrVSuoeTo+SX/YH3hXH0MqwwFgMqMGHfa/BICDgSvTjM9miVFlq0+RQ==
 
 "@cspotcode/source-map-support@^0.8.0":
   version "0.8.1"

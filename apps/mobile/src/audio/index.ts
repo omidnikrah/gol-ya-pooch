@@ -61,6 +61,15 @@ const resume = () => {
   if (context?.state !== 'running') context?.resume();
 };
 
+export const pauseAudio = () => {
+  if (context?.state === 'running') void context.suspend();
+};
+
+export const resumeAudio = () => {
+  if (!context || document.hidden) return;
+  if (context.state !== 'running') void context.resume();
+};
+
 /** Browsers only allow sound after the first touch. */
 export const setupAudio = () => {
   setClipsMuted(true);
@@ -68,8 +77,8 @@ export const setupAudio = () => {
     window.addEventListener(event, resume, { capture: true }),
   );
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) context?.suspend();
-    else context?.resume();
+    if (document.hidden) pauseAudio();
+    else resumeAudio();
   });
   useSettings.subscribe(() => fadeMusic(getMusicVolume()));
 };

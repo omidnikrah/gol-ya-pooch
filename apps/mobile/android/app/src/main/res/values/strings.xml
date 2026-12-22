@@ -4,4 +4,7 @@
     <string name="title_activity_main">گل یا پوچ</string>
     <string name="package_name">toys.omid.golyapooch</string>
     <string name="custom_url_scheme">toys.omid.golyapooch</string>
+    <!-- Native splash copy, mirrors mobile.splash in the web locales. -->
+    <string name="splash_tagline_fa">چاییتو بریز، الان شروع می‌شه</string>
+    <string name="splash_tagline_en">Pour your tea, we’re about to start</string>
 </resources>

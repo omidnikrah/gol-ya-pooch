@@ -1,5 +1,5 @@
 import { ToastProvider } from '@gol-ya-pooch/frontend/components/Toast';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Route } from 'wouter';
 
 import { InviteLinks } from './components/InviteLinks';
@@ -7,6 +7,7 @@ import { SettingsSheet } from './components/SettingsSheet';
 import { Splash } from './components/Splash';
 import { usePresence } from './hooks/usePresence';
 import { QUICK } from './motion';
+import { pushBackHandler } from './native/back';
 import { GameRoomPage } from './pages/GameRoom';
 import { HomePage } from './pages/Home';
 
@@ -14,6 +15,14 @@ const App = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const settings = usePresence(isSettingsOpen, QUICK);
   const openSettings = () => setIsSettingsOpen(true);
+
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    return pushBackHandler(() => {
+      setIsSettingsOpen(false);
+      return true;
+    });
+  }, [isSettingsOpen]);
 
   return (
     <>

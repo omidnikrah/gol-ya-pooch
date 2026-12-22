@@ -29,6 +29,13 @@ const waitForSession = () =>
     socket.once('connect', onConnect);
   });
 
+let settleLaunch: () => void;
+
+/** Resolves once a cold-start invite has been routed, or there was none. */
+export const launchRouted = new Promise<void>((resolve) => {
+  settleLaunch = resolve;
+});
+
 const leaveCurrentRoom = () => {
   if (!useGameStore.getState().gameState && !usePlayerStore.getState().player) {
     return;
@@ -77,7 +84,9 @@ export const InviteLinks = () => {
       navigate(target);
     };
 
-    App.getLaunchUrl().then((launch) => openInvite(launch?.url));
+    App.getLaunchUrl()
+      .then((launch) => openInvite(launch?.url))
+      .finally(() => settleLaunch());
     const listener = App.addListener('appUrlOpen', ({ url }) => {
       void openInvite(url);
     });

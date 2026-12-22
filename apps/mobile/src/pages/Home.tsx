@@ -26,6 +26,7 @@ import { Logo } from '../components/Splash';
 import { useNumber } from '../hooks/useNumber';
 import { usePresence } from '../hooks/usePresence';
 import { QUICK } from '../motion';
+import { pushBackHandler } from '../native/back';
 
 interface IHomePageProps {
   onOpenSettings: () => void;
@@ -74,6 +75,14 @@ export const HomePage = ({ onOpenSettings }: IHomePageProps) => {
   useEffect(() => {
     if (error) setIsLoading(false);
   }, [error]);
+
+  useEffect(() => {
+    if (!isCodeOpen) return;
+    return pushBackHandler(() => {
+      setIsCodeOpen(false);
+      return true;
+    });
+  }, [isCodeOpen]);
 
   const isBusy = isLoading || isBotLoading;
 
