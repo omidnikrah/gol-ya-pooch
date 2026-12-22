@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#211E1A"/>
+  <rect x="48" y="48" width="928" height="928" rx="168" fill="#28635B"/>
+  <rect x="108" y="108" width="808" height="808" rx="120" fill="#F2E4C9"/>
+  <!-- Far fist, across the table. -->
+  <g transform="translate(512 292) scale(1.05)">
+    <path d="M-132 28c-10-70 18-128 70-156 24-14 52-18 78-10 62 18 98 72 96 136-2 34-16 60-40 74H-96c-20-10-32-24-36-44z" fill="#E6AE7C" stroke="#211E1A" stroke-width="24" stroke-linejoin="round"/>
+    <path d="M-58-118c16-36 54-52 88-38 24 10 38 34 32 58-36-10-72 0-98 24-14-10-22-24-22-44z" fill="#E6AE7C" stroke="#211E1A" stroke-width="22" stroke-linejoin="round"/>
+    <path d="M-124 8c-34-10-54 16-42 42 8 20 30 30 50 22" fill="#E6AE7C" stroke="#211E1A" stroke-width="22"/>
+    <path d="M-70 22c-6 28 8 50 32 56M-8 12c-2 32 12 54 36 58M52 8c2 30 18 50 40 52" fill="none" stroke="#211E1A" stroke-width="16" stroke-linecap="round"/>
+    <path d="M-148 62h292v62c0 24-20 42-44 42H-104c-24 0-44-18-44-42z" fill="#28635B" stroke="#211E1A" stroke-width="24"/>
+  </g>
+  <!-- Near fist, the player's side. -->
+  <g transform="translate(512 742) scale(1.08)">
+    <path d="M-148-78h296v64c0 24-20 44-44 44H-104c-24 0-44-20-44-44z" fill="#A63232" stroke="#211E1A" stroke-width="24"/>
+    <path d="M-118-8c-8 78 28 138 96 154 28 6 58 2 82-14 58-38 78-108 58-168-8-24-28-40-54-44H-78c-24 4-38 28-40 72z" fill="#E6AE7C" stroke="#211E1A" stroke-width="24" stroke-linejoin="round"/>
+    <path d="M-28 132c-8 40 18 68 54 64 30-4 48-30 42-60" fill="#E6AE7C" stroke="#211E1A" stroke-width="22"/>
+    <path d="M-78 48c8 28-2 52-24 62M-8 62c4 32-8 56-30 66M62 54c8 30 0 54-20 66" fill="none" stroke="#211E1A" stroke-width="16" stroke-linecap="round"/>
+  </g>
+  <circle cx="512" cy="512" r="34" fill="#FFBF00" stroke="#211E1A" stroke-width="14"/>
+</svg>

@@ -1,0 +1,724 @@
+{
+  "generated": "2026-12-22",
+  "commit": "808d8c9 + uncommitted working tree",
+  "appVersion": "1.10.1 (11001)",
+  "environments": {
+    "local": "Local NestJS backend built from the working tree (HEAD 808d8c9 + uncommitted changes), isolated Redis on :6390, driven by docs/qa/tools/ws-probe.mjs with independent Socket.IO clients",
+    "device": "Pixel 3a API 33 (arm64) emulator, 1080×2220 @440dpi, gesture nav; debug APK built from the working tree (1.10.1 / 11001) pointed at the local backend",
+    "static": "Static code inspection of the working tree"
+  },
+  "counts": {
+    "P0": 4,
+    "P1": 7,
+    "P2": 9,
+    "P3": 5,
+    "P4": 0
+  },
+  "issues": [
+    {
+      "id": "QA-001",
+      "title": "Server trusts any client-supplied playerId and gameId: anyone can act for any player in any room",
+      "category": "Security risk",
+      "classification": "confirmed",
+      "severity": "P0",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": true,
+      "platform": "All (backend)",
+      "area": "Multiplayer authority / anti-cheat",
+      "environment": "local",
+      "frequency": "100% (WS-002, WS-004, WS-013, WS-019)",
+      "evidence": [
+        "evidence/ws/probe-results.json#WS-002",
+        "evidence/ws/probe-results.json#WS-004",
+        "evidence/ws/probe-results.json#WS-013",
+        "evidence/ws/probe-results.json#WS-019",
+        "tools/ws-probe.mjs"
+      ],
+      "files": [
+        "apps/backend/src/modules/game/game.gateway.ts",
+        "apps/backend/src/modules/game/game.service.ts",
+        "apps/backend/src/modules/game/dto/*.ts"
+      ],
+      "rootCause": "Handlers take playerId/gameId from the message body. Seat ownership, room membership and holder identity are never checked against the socket.",
+      "recommendation": "Resolve the actor as client.id (and its room via player:<id>) in every handler; ignore payload playerId for the actor. Reject when the socket is not seated in the room. Allow CHANGE_OBJECT_LOCATION only from the current holder (or the game master to a teammate during spread). Relay PLAYER_FILL_HAND only from the game master.",
+      "effort": "M (1–2 days incl. tests)",
+      "dependencies": "QA-002 and QA-003 share the same handlers; do them together (WP-1).",
+      "acceptanceCriteria": "WS-002, WS-004, WS-013 and WS-019 pass. A socket outside the room gets a typed error for every game event.",
+      "regressionTests": "Probe scenarios WS-002/004/013/019 as backend integration tests; full-match WS-001 still passes."
+    },
+    {
+      "id": "QA-002",
+      "title": "No server-side turn, phase or input validation; finished matches keep scoring",
+      "category": "Confirmed bug",
+      "classification": "confirmed",
+      "severity": "P0",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": true,
+      "platform": "All (backend)",
+      "area": "Game rules / scoring / match completion",
+      "environment": "local",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/ws/probe-results.json#WS-003",
+        "evidence/ws/probe-results.json#WS-006",
+        "evidence/ws/probe-results.json#WS-010",
+        "evidence/ws/probe-results.json#WS-012",
+        "evidence/ws/probe-results-3.json#WS-022"
+      ],
+      "files": [
+        "apps/backend/src/modules/game/game.service.ts:342-397",
+        "apps/backend/src/modules/game/game.service.ts:446-461",
+        "apps/backend/src/modules/game/dto/guess-object-location.dto.ts",
+        "libs/shared/src/interfaces/game.interface.ts"
+      ],
+      "rootCause": "Rules live only in the client UI. The service lacks phase/finished state, turn checks, IsIn validators for hand/team, and areTeamsReady has a copy-paste bug (teamA twice).",
+      "recommendation": "Add a server phase (waiting, ready, playing, finished) and a round number to GameState. Validate: guesser is on the non-current team, phase is playing, hand ∈ {left,right}, team ∈ {teamA,teamB}. Close the room at maxScores and reject later actions. Fix areTeamsReady to check teamB.",
+      "effort": "M (1–2 days)",
+      "dependencies": "QA-001 (actor identity), QA-003 (atomic updates).",
+      "acceptanceCriteria": "WS-003/006/010/012/022 pass; exactly one GAME_FINISHED per match; no Internal server error from any probe.",
+      "regressionTests": "Unit tests for guessObjectLocation transitions and areTeamsReady; probe suite."
+    },
+    {
+      "id": "QA-003",
+      "title": "Lost updates under concurrency: simultaneous ready or join silently drops a player's state",
+      "category": "Confirmed bug",
+      "classification": "confirmed",
+      "severity": "P0",
+      "confidence": "High (mechanism); real-world rate unmeasured",
+      "status": "open",
+      "releaseBlocking": true,
+      "platform": "All (backend)",
+      "area": "Room state / ready / join / guess",
+      "environment": "local",
+      "frequency": "100% when requests overlap (20/20 local runs); production frequency unmeasured",
+      "evidence": [
+        "evidence/ws/probe-results-ready.json#WS-023",
+        "evidence/ws/probe-results-2.json#WS-021",
+        "evidence/ws/probe-results.json#WS-005",
+        "evidence/ws/probe-results.json#WS-008"
+      ],
+      "files": [
+        "apps/backend/src/modules/game/game.service.ts (updateGameStateOnRedis and all callers)"
+      ],
+      "rootCause": "Non-atomic read-modify-write on game:<id>.",
+      "recommendation": "Serialize mutations per room: a small per-room async mutex in the gateway (single instance), or Redis WATCH/MULTI with retry or a Lua script (multi-instance). Add an idempotency key (round number) to guess, playing and move events, and drop events whose round is stale.",
+      "effort": "M (1–2 days)",
+      "dependencies": "Pairs with QA-001/QA-002 (same functions).",
+      "acceptanceCriteria": "WS-005, WS-021 and WS-023 pass 200/200 runs.",
+      "regressionTests": "Concurrency probes in CI; a 4-player concurrent-join test."
+    },
+    {
+      "id": "QA-004",
+      "title": "No release signing; the APK in the repo is unsigned and stale",
+      "category": "Missing requirement",
+      "classification": "confirmed",
+      "severity": "P0",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": true,
+      "platform": "Android",
+      "area": "Release build",
+      "environment": "static",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/apk-inspection.txt"
+      ],
+      "files": [
+        "apps/mobile/android/app/build.gradle",
+        "package.json (scripts.apk, scripts.vt)",
+        "golyapooch-1.10.1.apk"
+      ],
+      "rootCause": "Signing intentionally left as a manual step (docs/ANDROID.md); the artifact was not rebuilt after native changes.",
+      "recommendation": "Create the upload keystore (outside the repo), add signingConfigs.release reading keystore.properties, rebuild with `yarn apk`, verify with apksigner, and delete or ignore stale APKs in the repo root.",
+      "effort": "S (2–4 h)",
+      "dependencies": "Keystore owner decision; QA-005 needs the resulting SHA-256.",
+      "acceptanceCriteria": "apksigner verifies; badging shows 11001/1.10.1 and INTERNET+VIBRATE; the APK installs over a previous signed build.",
+      "regressionTests": "Release checklist items R-1…R-4."
+    },
+    {
+      "id": "QA-005",
+      "title": "Invite links cannot be verified as Android App Links",
+      "category": "Missing requirement",
+      "classification": "confirmed",
+      "severity": "P1",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android 12+",
+      "area": "Invitations / deep links",
+      "environment": "device",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/dl-01-coldstart-uuid.png",
+        "evidence/android/applinks.txt"
+      ],
+      "files": [
+        "apps/frontend/public/.well-known/assetlinks.json",
+        "apps/mobile/APP_LINKS.md",
+        "apps/mobile/android/app/src/main/AndroidManifest.xml"
+      ],
+      "rootCause": "Release key not created yet (QA-004); static hosting not configured for /.well-known.",
+      "recommendation": "After QA-004, add the release SHA-256 (and the Cafe Bazaar re-signing key if Bazaar re-signs), serve the file as JSON, then confirm with `pm verify-app-links --re-verify`.",
+      "effort": "S (2 h + deploy)",
+      "dependencies": "QA-004",
+      "acceptanceCriteria": "curl shows application/json with the fingerprint; get-app-links reports \"verified\" on a release install.",
+      "regressionTests": "Cold and warm invite-link tests on a release build."
+    },
+    {
+      "id": "QA-006",
+      "title": "Offline and poor-network starts hang forever with every button disabled, then join a stranger's table",
+      "category": "Confirmed bug",
+      "classification": "confirmed",
+      "severity": "P1",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android (and web)",
+      "area": "Network resilience / home",
+      "environment": "device",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/offline-contact.png",
+        "evidence/android/offline-recovery.png"
+      ],
+      "files": [
+        "apps/mobile/src/pages/Home.tsx",
+        "apps/frontend/src/services/socketService.ts",
+        "apps/frontend/src/hooks/usePlayWithBot.ts"
+      ],
+      "rootCause": "No connection-aware UI on the home screen; buffered emits.",
+      "recommendation": "Show a small connection badge on Home from useSocket().isConnected; block actions with a friendly message while offline; use emitWithAck/timeout (or socket.volatile) for create/join/bot and reset loading after ~8 s with a retry message.",
+      "effort": "S–M (0.5–1 day)",
+      "dependencies": "None",
+      "acceptanceCriteria": "Offline: actions are not stuck, a Persian message explains it, and no join happens later without a new tap. Online: unchanged.",
+      "regressionTests": "Device test T-NET-01…03."
+    },
+    {
+      "id": "QA-007",
+      "title": "Mid-match disconnects are unrecoverable and leave a one-sided \"zombie\" match",
+      "category": "Confirmed bug",
+      "classification": "confirmed",
+      "severity": "P1",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "All",
+      "area": "Reconnection / lifecycle",
+      "environment": "local",
+      "frequency": "100% on any socket drop after the coin flip",
+      "evidence": [
+        "evidence/ws/probe-results.json#WS-014",
+        "evidence/android/process-death.png"
+      ],
+      "files": [
+        "apps/backend/src/modules/game/game.gateway.ts:73-92",
+        "apps/mobile/src/components/ConnectionGuard.tsx"
+      ],
+      "rootCause": "Identity bound to the transport connection.",
+      "recommendation": "Minimum for 1.0: when a seated player leaves after the flip, end the match for the room with a clear result («رفیقت از میز پاشد») instead of continuing. Next step: persistent playerId (localStorage) sent in the handshake, a 30–60 s grace before removal, and resume of state plus the private gol location.",
+      "effort": "S for end-match (0.5 day); L for true resume (3–5 days)",
+      "dependencies": "QA-001 (identity model)",
+      "acceptanceCriteria": "After a disconnect the remaining players see a terminal state within 2 s and cannot keep scoring; reconnecting players are not added to started matches.",
+      "regressionTests": "WS-014 and WS-009 automated; device background/kill tests."
+    },
+    {
+      "id": "QA-008",
+      "title": "Join validation trusts the client: a 2-seat table can be overfilled and started matches can be joined",
+      "category": "Confirmed bug",
+      "classification": "confirmed",
+      "severity": "P1",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "All (backend)",
+      "area": "Room joining",
+      "environment": "local",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/ws/probe-results.json#WS-007",
+        "evidence/ws/probe-results.json#WS-009",
+        "evidence/ws/probe-results.json#WS-010"
+      ],
+      "files": [
+        "apps/backend/src/modules/game/game.service.ts:186-217",
+        "apps/backend/src/modules/game/dto/join-game-room.dto.ts"
+      ],
+      "rootCause": "Capacity and phase checks use client data.",
+      "recommendation": "Use gameState.gameSize; reject if currentTurn is set; IsIn(['teamA','teamB']); reject if the socket is already seated.",
+      "effort": "S (2–3 h)",
+      "dependencies": "QA-003 for atomicity.",
+      "acceptanceCriteria": "WS-007, WS-009, WS-010 pass.",
+      "regressionTests": "Join tests for full, started and unknown-team cases."
+    },
+    {
+      "id": "QA-009",
+      "title": "Room-code rate limit is per IP address, so users behind a proxy or carrier NAT share one bucket",
+      "category": "Suspected bug",
+      "classification": "suspected",
+      "severity": "P1",
+      "confidence": "High locally; production topology unverified",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "All (backend)",
+      "area": "Joining by code",
+      "environment": "local",
+      "frequency": "100% once 40 lookups/min are reached from the shared address",
+      "evidence": [
+        "evidence/ws/probe-results-2.json#WS-017"
+      ],
+      "files": [
+        "apps/backend/src/modules/game/game.service.ts:500-512",
+        "apps/backend/src/modules/game/game.gateway.ts:123-126,261-264"
+      ],
+      "rootCause": "Wrong rate-limit key.",
+      "recommendation": "Key primarily on socket id (and a session token once QA-007 lands), add a looser per-IP ceiling (e.g. 600/min) read from X-Forwarded-For only when behind a trusted proxy, and count only failed lookups.",
+      "effort": "S (2–4 h)",
+      "dependencies": "Confirm the production proxy setup.",
+      "acceptanceCriteria": "Two clients behind one IP: one hitting the limit does not block the other; WS-017 passes.",
+      "regressionTests": "Rate-limit probe."
+    },
+    {
+      "id": "QA-023",
+      "title": "The production API's room-code support is unverified",
+      "category": "Missing requirement",
+      "classification": "suspected",
+      "severity": "P1",
+      "confidence": "Unverified",
+      "status": "open",
+      "releaseBlocking": true,
+      "platform": "Backend (production)",
+      "area": "Invitations",
+      "environment": "static",
+      "frequency": "—",
+      "evidence": [
+        "docs/ANDROID.md#Invitations"
+      ],
+      "files": [
+        "apps/backend/src/modules/game/game.service.ts"
+      ],
+      "rootCause": "Deployment step pending.",
+      "recommendation": "Commit, deploy the backend with WP-1 fixes, then run probe WS-016 against a staging copy and one manual create/join on production.",
+      "effort": "S",
+      "dependencies": "WP-1",
+      "acceptanceCriteria": "Production create returns a 6-digit roomCode; Persian-digit join works from the store build.",
+      "regressionTests": "Post-deploy smoke test."
+    },
+    {
+      "id": "QA-024",
+      "title": "Store submission materials are missing",
+      "category": "Missing requirement",
+      "classification": "confirmed",
+      "severity": "P1",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": true,
+      "platform": "Cafe Bazaar / stores",
+      "area": "Release",
+      "environment": "static",
+      "frequency": "—",
+      "evidence": [
+        "docs/previews/"
+      ],
+      "files": [
+        "docs/"
+      ],
+      "rootCause": "Not prepared yet.",
+      "recommendation": "Write a one-page privacy policy (no accounts; socket id; optional analytics), the listing copy, 5 screenshots from evidence-quality captures, and confirm Bazaar's current target-SDK rule in the developer panel.",
+      "effort": "S (0.5–1 day)",
+      "dependencies": "None",
+      "acceptanceCriteria": "All Bazaar listing fields filled; privacy URL live.",
+      "regressionTests": "—"
+    },
+    {
+      "id": "QA-010",
+      "title": "Sticky \"you must play empty\" toast outlives its round and match, and covers the room-code copy button",
+      "category": "Confirmed bug",
+      "classification": "confirmed",
+      "severity": "P2",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android (mobile UI)",
+      "area": "Toasts / invite panel / gameplay guidance",
+      "environment": "device",
+      "frequency": "Reproduced 3/3 sessions",
+      "evidence": [
+        "evidence/android/bot-04-hid.png",
+        "evidence/android/bot-reveal-contact.png",
+        "evidence/android/mp-02-invite.png"
+      ],
+      "files": [
+        "apps/frontend/src/hooks/useGameControls.ts:169-179",
+        "apps/mobile/src/app.tsx:30",
+        "apps/mobile/src/pages/Home.tsx:46-52"
+      ],
+      "rootCause": "Sticky toast without lifecycle cleanup.",
+      "recommendation": "Dismiss Toasts.REQUESTED_EMPTY_PLAY when round changes, on GUESS_LOCATION_RESULT, and when leaving the room (Home reset). Consider dropping the toast entirely in mobile, which already shows «گل رو کجا قایم می‌کنی؟».",
+      "effort": "S (1–2 h)",
+      "dependencies": "None",
+      "acceptanceCriteria": "The toast never shows outside the round that requested it; the invite panel is never covered.",
+      "regressionTests": "Device test: bot auto-guess, then new table."
+    },
+    {
+      "id": "QA-011",
+      "title": "No rematch after a friend match",
+      "category": "Missing requirement",
+      "classification": "improvement",
+      "severity": "P2",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "All",
+      "area": "Game over / replayability",
+      "environment": "device",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/mp-05-finished.png"
+      ],
+      "files": [
+        "apps/mobile/src/components/GameOver.tsx",
+        "apps/backend/src/modules/game/game.service.ts"
+      ],
+      "rootCause": "Not implemented.",
+      "recommendation": "Server event to reset a finished room (scores, round, readiness, phase) keeping seats; GameOver shows rematch for everyone, starts when all are ready.",
+      "effort": "M (1 day)",
+      "dependencies": "QA-002 (phase/finished state).",
+      "acceptanceCriteria": "Two friends can play three matches in a row without leaving the table; previous state never leaks.",
+      "regressionTests": "Rematch probe: state reset, coin-flip lock key reset."
+    },
+    {
+      "id": "QA-012",
+      "title": "No rules or onboarding in the app",
+      "category": "UX issue",
+      "classification": "improvement",
+      "severity": "P2",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android",
+      "area": "Onboarding",
+      "environment": "device",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/coldstart-6.png",
+        "evidence/android/bot-guess-reveal-contact.png"
+      ],
+      "files": [
+        "apps/mobile/src/pages/Home.tsx",
+        "apps/mobile/src/components/ActionDock.tsx"
+      ],
+      "rootCause": "Not implemented.",
+      "recommendation": "A 3-card poster-style \"how to play\" reachable from Home and Settings, shown once on first launch; show remaining empty plays on the button.",
+      "effort": "S–M (1 day incl. copy and art)",
+      "dependencies": "Art direction",
+      "acceptanceCriteria": "A first-time tester can explain the guess/hide/empty-play rules after the cards.",
+      "regressionTests": "First-run flag test."
+    },
+    {
+      "id": "QA-013",
+      "title": "Bot guesses on its own after 12 s with no visible timer, and keeps playing while the app is in the background",
+      "category": "UX issue",
+      "classification": "confirmed",
+      "severity": "P2",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "All",
+      "area": "Bot mode",
+      "environment": "device",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/bot-04-hid.png",
+        "evidence/android/life-01-resume-20s.png"
+      ],
+      "files": [
+        "apps/backend/src/modules/game/game.gateway.ts:37-41,343-389"
+      ],
+      "rootCause": "Design choice without UI.",
+      "recommendation": "Show a short countdown ring on the hide dock when the bot is waiting; extend the fallback (e.g. 20 s); stop the bot timers while the human is backgrounded (send a pause event on appStateChange).",
+      "effort": "S–M",
+      "dependencies": "None",
+      "acceptanceCriteria": "The player always sees time running out; no bot points accrue while the app is in the background.",
+      "regressionTests": "Bot timing probe; device background test."
+    },
+    {
+      "id": "QA-018",
+      "title": "Automated coverage is minimal and the existing suites are broken",
+      "category": "Technical debt",
+      "classification": "confirmed",
+      "severity": "P2",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Repo / CI",
+      "area": "Tests / lint",
+      "environment": "static",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/checks/test.log",
+        "evidence/checks/lint.log",
+        "evidence/checks/lint-mobile-src.log",
+        "evidence/checks/typecheck-mobile.log"
+      ],
+      "files": [
+        "apps/backend/jest.config.ts",
+        "apps/mobile/src/utils/roomCode.spec.ts",
+        "apps/mobile/eslint.config.js"
+      ],
+      "rootCause": "—",
+      "recommendation": "Switch roomCode.spec to Jest globals; ignore android/ in mobile ESLint; add backend integration tests that start the gateway against an ephemeral Redis and port the probe scenarios.",
+      "effort": "M (1–2 days for the core regression suite)",
+      "dependencies": "WP-1 changes",
+      "acceptanceCriteria": "run-many test/lint/typecheck all green in under 2 minutes; probe scenarios in CI.",
+      "regressionTests": "—"
+    },
+    {
+      "id": "QA-019",
+      "title": "Production hardening gaps: CORS *, mixed content allowed, backups on",
+      "category": "Security risk",
+      "classification": "confirmed",
+      "severity": "P2",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android / backend",
+      "area": "Configuration",
+      "environment": "static",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/apk-inspection.txt"
+      ],
+      "files": [
+        "apps/mobile/capacitor.config.ts",
+        "apps/mobile/android/app/src/main/AndroidManifest.xml",
+        "apps/backend/src/modules/game/game.gateway.ts:47-51"
+      ],
+      "rootCause": "Development defaults left in place.",
+      "recommendation": "Set allowMixedContent from an env flag; restrict CORS origins; set allowBackup=false (nothing to back up).",
+      "effort": "XS",
+      "dependencies": "None",
+      "acceptanceCriteria": "Release build config reviewed; WebView refuses http subresources.",
+      "regressionTests": "Release smoke test."
+    },
+    {
+      "id": "QA-020",
+      "title": "Matchmaking and cleanup scan every key with Redis KEYS",
+      "category": "Performance issue",
+      "classification": "suspected",
+      "severity": "P2",
+      "confidence": "Medium (architectural; not load-tested)",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Backend",
+      "area": "Quick match / cleanup",
+      "environment": "static",
+      "frequency": "Every quick match",
+      "evidence": [
+        "evidence/ws/probe-summary.txt"
+      ],
+      "files": [
+        "apps/backend/src/modules/game/game.service.ts:35-93,522-575"
+      ],
+      "rootCause": "Simple implementation.",
+      "recommendation": "Keep a Redis set or sorted set of open rooms per size; set EXPIRE on game keys (refresh on write); run cleanup every few minutes with SCAN.",
+      "effort": "S–M",
+      "dependencies": "QA-003",
+      "acceptanceCriteria": "Quick match under 50 ms p95 with 10k stale rooms in Redis.",
+      "regressionTests": "Small load script with seeded rooms."
+    },
+    {
+      "id": "QA-021",
+      "title": "Frame pacing below 60 fps during gameplay on the emulator",
+      "category": "Performance issue",
+      "classification": "suspected",
+      "severity": "P2",
+      "confidence": "Low–Medium (emulator GPU, needs a real mid-range phone)",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android",
+      "area": "Rendering",
+      "environment": "device",
+      "frequency": "Continuous",
+      "evidence": [
+        "evidence/perf/gfxinfo-soak.txt",
+        "evidence/perf/soak-meminfo.txt"
+      ],
+      "files": [
+        "apps/mobile/src/styles.css",
+        "apps/mobile/src/app.tsx (.grain)"
+      ],
+      "rootCause": "Unconfirmed; emulator rendering is not representative.",
+      "recommendation": "Measure on a real low/mid device first; if confirmed, make the grain static (no animation) and pause idle animations off-screen.",
+      "effort": "S to measure; S–M to fix",
+      "dependencies": "Physical device",
+      "acceptanceCriteria": "p90 ≤ 16.7 ms on the reference device.",
+      "regressionTests": "gfxinfo capture in the release checklist."
+    },
+    {
+      "id": "QA-022",
+      "title": "Team spread phase (4/6 players) advances on each client's local timer",
+      "category": "Suspected bug",
+      "classification": "suspected",
+      "severity": "P2",
+      "confidence": "Medium (static inspection only)",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "All",
+      "area": "4/6-player gameplay",
+      "environment": "static",
+      "frequency": "Not executed",
+      "evidence": [
+        "apps/frontend/src/hooks/useGameControls.ts:282-304"
+      ],
+      "files": [
+        "apps/frontend/src/hooks/useGameControls.ts"
+      ],
+      "rootCause": "No server phase (see QA-002).",
+      "recommendation": "Server-driven phase transitions (part of WP-1); emit a phase event when the spread completes.",
+      "effort": "M",
+      "dependencies": "QA-002",
+      "acceptanceCriteria": "A 4-player match over four independent clients completes with identical phases on all clients.",
+      "regressionTests": "4-player probe (to be written)."
+    },
+    {
+      "id": "QA-014",
+      "title": "Mixed voice in microcopy: legacy formal web toasts and an untranslated server message",
+      "category": "UX issue",
+      "classification": "confirmed",
+      "severity": "P3",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android",
+      "area": "Persian localization",
+      "environment": "device",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/bot-03-play.png",
+        "evidence/android/bot-guess-reveal-contact.png"
+      ],
+      "files": [
+        "apps/frontend/src/hooks/useGameControls.ts",
+        "apps/backend/src/modules/game/game.gateway.ts:287-289",
+        "apps/frontend/public/locales/fa/translation.json"
+      ],
+      "rootCause": "Mobile reuses web hooks that raise their own toasts.",
+      "recommendation": "Let mobile opt out of the web toasts (or map them to mobile.* keys in the same voice); send a type code from the server and translate on the client.",
+      "effort": "S",
+      "dependencies": "None",
+      "acceptanceCriteria": "No formal «شما … کنید» strings in the mobile UI; English shows English.",
+      "regressionTests": "Copy review pass."
+    },
+    {
+      "id": "QA-015",
+      "title": "Players have no names in multiplayer",
+      "category": "Product improvement",
+      "classification": "improvement",
+      "severity": "P3",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "All",
+      "area": "Lobby / table",
+      "environment": "device",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/mp-03-partner-joined.png"
+      ],
+      "files": [
+        "apps/mobile/src/components/Seat.tsx",
+        "apps/backend/src/modules/game/dto/join-game-room.dto.ts"
+      ],
+      "rootCause": "Not implemented.",
+      "recommendation": "Optional nickname on first launch (stored locally), sent on join, length-limited and sanitized server-side.",
+      "effort": "S–M",
+      "dependencies": "Server-side validation (QA-001 work package).",
+      "acceptanceCriteria": "Names appear on seats and in invite; invalid names are rejected.",
+      "regressionTests": "Join with long/emoji/HTML names."
+    },
+    {
+      "id": "QA-016",
+      "title": "Ready stamp covers the opponent's face",
+      "category": "Visual defect",
+      "classification": "confirmed",
+      "severity": "P3",
+      "confidence": "High",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android",
+      "area": "Table / ready state",
+      "environment": "device",
+      "frequency": "100%",
+      "evidence": [
+        "evidence/android/bot-01-joined.png",
+        "evidence/layout/layout-contact.png"
+      ],
+      "files": [
+        "apps/mobile/src/components/Seat.tsx",
+        "apps/mobile/src/styles.css"
+      ],
+      "rootCause": "Stamp anchored to the rival portrait centre.",
+      "recommendation": "Anchor the stamp to the chest/table edge.",
+      "effort": "XS",
+      "dependencies": "None",
+      "acceptanceCriteria": "Face and hands fully visible with the stamp.",
+      "regressionTests": "Screenshot check at the six target sizes."
+    },
+    {
+      "id": "QA-017",
+      "title": "Thin red band above the table scene on short screens",
+      "category": "Visual defect",
+      "classification": "confirmed",
+      "severity": "P3",
+      "confidence": "Medium",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android",
+      "area": "Table layout",
+      "environment": "device",
+      "frequency": "2/2 short sizes; not seen at 412×914 or 1080×2220",
+      "evidence": [
+        "evidence/layout/table-360x640.png",
+        "evidence/layout/table-320x568.png"
+      ],
+      "files": [
+        "apps/mobile/src/styles.css"
+      ],
+      "rootCause": "Suspected height calculation.",
+      "recommendation": "Pin .table-scene to inset:0 (or 100dvh) and paint the wall colour behind it.",
+      "effort": "XS",
+      "dependencies": "None",
+      "acceptanceCriteria": "No background strip at any target size.",
+      "regressionTests": "Layout screenshots."
+    },
+    {
+      "id": "QA-025",
+      "title": "Keep-screen-awake is dropped on resume until the next state change",
+      "category": "Suspected bug",
+      "classification": "suspected",
+      "severity": "P3",
+      "confidence": "Medium (static)",
+      "status": "open",
+      "releaseBlocking": false,
+      "platform": "Android",
+      "area": "Lifecycle",
+      "environment": "static",
+      "frequency": "Not executed",
+      "evidence": [
+        "apps/mobile/src/native/index.ts:61-74",
+        "apps/mobile/src/pages/GameRoom.tsx:106-112"
+      ],
+      "files": [
+        "apps/mobile/src/native/index.ts"
+      ],
+      "rootCause": "Missing resume branch.",
+      "recommendation": "On resume, re-apply keep-awake if a match is in progress.",
+      "effort": "XS",
+      "dependencies": "None",
+      "acceptanceCriteria": "Screen stays on after resume for 2+ minutes of opponent thinking.",
+      "regressionTests": "Device test."
+    }
+  ]
+}

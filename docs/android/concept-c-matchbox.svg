@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#211E1A"/>
+  <rect x="56" y="56" width="912" height="912" rx="156" fill="#A63232"/>
+  <rect x="118" y="118" width="788" height="788" rx="108" fill="#F2E4C9"/>
+  <!-- Matchbox strike and wheat marks, kept graphic rather than lettered. -->
+  <rect x="118" y="430" width="788" height="70" fill="#FFBF00"/>
+  <rect x="118" y="430" width="788" height="70" fill="none" stroke="#211E1A" stroke-width="16"/>
+  <g fill="none" stroke="#211E1A" stroke-width="14" stroke-linecap="round">
+    <path d="M196 292c28-54 28-108 8-156"/>
+    <path d="M196 292c-8-48 8-96 42-128"/>
+    <path d="M196 292c22-36 58-58 98-62"/>
+    <path d="M828 292c-28-54-28-108-8-156"/>
+    <path d="M828 292c8-48-8-96-42-128"/>
+    <path d="M828 292c-22-36-58-58-98-62"/>
+  </g>
+  <g fill="#FFBF00" stroke="#211E1A" stroke-width="10">
+    <ellipse cx="188" cy="168" rx="16" ry="28" transform="rotate(-28 188 168)"/>
+    <ellipse cx="236" cy="198" rx="16" ry="28" transform="rotate(18 236 198)"/>
+    <ellipse cx="268" cy="248" rx="16" ry="28" transform="rotate(48 268 248)"/>
+    <ellipse cx="836" cy="168" rx="16" ry="28" transform="rotate(28 836 168)"/>
+    <ellipse cx="788" cy="198" rx="16" ry="28" transform="rotate(-18 788 198)"/>
+    <ellipse cx="756" cy="248" rx="16" ry="28" transform="rotate(-48 756 248)"/>
+  </g>
+  <!-- Bold hand silhouette, readable as a launcher mark. -->
+  <g transform="translate(512 620)">
+    <path d="M-150 8c-14-78 16-148 78-186 26-16 56-22 86-16 74 14 120 78 118 152-2 36-18 64-46 80H-112c-22-8-34-16-38-30z" fill="#211E1A"/>
+    <path d="M-62-168c18-42 64-60 102-42 28 14 42 44 34 74" fill="#211E1A"/>
+    <path d="M-142-18c-40-8-62 22-48 52" fill="#211E1A"/>
+    <path d="M-168 54h336v78c0 28-22 50-50 50H-118c-28 0-50-22-50-50z" fill="#28635B" stroke="#211E1A" stroke-width="16"/>
+    <circle cx="18" cy="-18" r="28" fill="#FFBF00" stroke="#211E1A" stroke-width="12"/>
+  </g>
+  <rect x="150" y="168" width="724" height="688" rx="84" fill="none" stroke="#A63232" stroke-width="10" opacity="0.55"/>
+</svg>
