@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#211E1A"/>
+  <rect x="48" y="48" width="928" height="928" rx="168" fill="#A63232"/>
+  <rect x="92" y="92" width="840" height="840" rx="132" fill="#F2E4C9"/>
+  <rect x="92" y="430" width="840" height="78" fill="#FFBF00"/>
+  <rect x="92" y="430" width="840" height="78" fill="none" stroke="#211E1A" stroke-width="16"/>
+  <!-- Closed fist, the Gol kept out of sight. -->
+  <g transform="translate(512 560)">
+    <path d="M-168 36c-18-86 8-168 78-214 28-18 62-28 98-24 86 10 142 78 150 168 4 46-8 86-36 112H-132c-22-8-32-22-36-42z" fill="#E6AE7C" stroke="#211E1A" stroke-width="28" stroke-linejoin="round"/>
+    <path d="M-78-168c22-52 78-78 128-58 36 14 56 48 50 86-52-16-104-4-142 32-22-14-34-34-36-60z" fill="#E6AE7C" stroke="#211E1A" stroke-width="26" stroke-linejoin="round"/>
+    <path d="M-156-8c-48-18-78 18-64 58 10 30 40 46 70 36" fill="#E6AE7C" stroke="#211E1A" stroke-width="26" stroke-linejoin="round"/>
+    <path d="M-86 18c-10 42 10 74 44 82M-8 2c-6 48 14 80 48 88M70-4c2 46 24 76 56 80" fill="none" stroke="#211E1A" stroke-width="20" stroke-linecap="round"/>
+    <path d="M-188 78h376v92c0 34-28 60-62 60H-126c-34 0-62-26-62-60z" fill="#A63232" stroke="#211E1A" stroke-width="28" stroke-linejoin="round"/>
+    <path d="M-188 78h376" stroke="#F2E4C9" stroke-width="14"/>
+    <path d="M-150 168h300" stroke="#211E1A" stroke-width="10" opacity="0.35"/>
+  </g>
+</svg>

@@ -44,3 +44,13 @@ Thumbs.db
 **/vite.config.{js,ts,mjs,mts,cjs,cts}.timestamp*
 
 .env
+.vt-key
+golyapooch*.apk
+**/keystore.properties
+**/*.keystore
+**/*.jks
+
+# QA evidence and design previews stay local (large binaries)
+docs/qa/evidence/
+docs/qa.zip
+docs/previews/

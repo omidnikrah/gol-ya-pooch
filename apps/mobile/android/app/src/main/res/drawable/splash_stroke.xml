@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same brush stroke as src/assets/stroke-cream.svg, stretched like preserveAspectRatio="none". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="70dp"
+    android:viewportWidth="400"
+    android:viewportHeight="70">
+    <path
+        android:fillColor="#F2E4C9"
+        android:pathData="M0 22L8 7L22 9L36 9L50 11L64 10L78 11L92 6L106 9L120 11L134 9L148 10L162 5L176 6L190 4L204 5L218 5L232 1L246 2L260 2L274 6L288 5L302 1L316 5L330 2L344 5L358 3L372 3L386 9L400 20L392 30L400 44L390 52L396 59L382 59L368 64L354 64L340 61L326 66L312 64L298 66L284 64L270 69L256 68L242 70L228 69L214 66L200 65L186 64L172 63L158 61L144 62L130 63L116 59L102 62L88 60L74 60L60 63L46 61L32 61L18 63L2 54L10 44L0 36z" />
+</vector>

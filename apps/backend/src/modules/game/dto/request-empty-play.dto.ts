@@ -1,10 +1,10 @@
-import type { GameState, Player } from '@gol-ya-pooch/shared';
-import { IsString } from 'class-validator';
+import type { Player } from '@gol-ya-pooch/shared';
+import { IsString, MaxLength } from 'class-validator';
 
-export class RequestEmptyPlayDTO {
-  @IsString()
-  gameId: GameState['gameId'];
+import { ActionDTO } from './action.dto';
 
+export class RequestEmptyPlayDTO extends ActionDTO {
   @IsString()
+  @MaxLength(64)
   playerId: Player['id'];
 }

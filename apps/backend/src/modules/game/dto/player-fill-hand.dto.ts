@@ -1,19 +1,13 @@
-import type { GameState, HandPosition, Player } from '@gol-ya-pooch/shared';
-import { IsArray, IsString } from 'class-validator';
+import type { HandPosition, Player } from '@gol-ya-pooch/shared';
+import { IsIn, IsString, MaxLength } from 'class-validator';
 
-export class PlayerFillHandDTO {
-  @IsString()
-  gameId: GameState['gameId'];
+import { ActionDTO, HANDS } from './action.dto';
 
+export class PlayerFillHandDTO extends ActionDTO {
   @IsString()
-  fromPlayerId: Player['id'];
-
-  @IsString()
+  @MaxLength(64)
   toPlayerId: Player['id'];
 
-  @IsString()
+  @IsIn(HANDS)
   direction: HandPosition;
-
-  @IsArray()
-  filledHands: Player['id'][];
 }

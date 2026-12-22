@@ -26,7 +26,15 @@ interface ToastData {
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
-export const ToastProvider = ({ children }: { children: ReactNode }) => {
+interface IToastProviderProps {
+  children: ReactNode;
+  className?: string;
+}
+
+export const ToastProvider = ({
+  children,
+  className = 'fixed bottom-10 translate-x-1/2 right-1/2',
+}: IToastProviderProps) => {
   const [toasts, setToasts] = useState<ToastData[]>([]);
   const toastIdsRef = useRef<Record<string, string>>({});
 
@@ -90,7 +98,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
       }}
     >
       {children}
-      <div className="fixed bottom-10 translate-x-1/2 right-1/2">
+      <div className={className}>
         <AnimatePresence>
           {toasts.map(({ id, message }) => (
             <Toast key={id} message={message} />

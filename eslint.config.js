@@ -29,7 +29,7 @@ module.exports = TSLint.config(
     },
   },
   {
-    ignores: ['**/dist'],
+    ignores: ['**/dist', '**/android/**', '**/build/**'],
   },
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
@@ -80,6 +80,38 @@ module.exports = TSLint.config(
     // Override or add rules here
     rules: {},
   },
+  {
+    // The commit hook lints from the root, where apps/mobile/eslint.config.js
+    // is not used. Keep both rules the same.
+    files: ['apps/mobile/**/*.ts', 'apps/mobile/**/*.tsx'],
+    rules: {
+      '@nx/enforce-module-boundaries': [
+        'error',
+        {
+          allow: ['@gol-ya-pooch/frontend/**'],
+          depConstraints: [
+            {
+              sourceTag: 'scope:frontend',
+              onlyDependOnLibsWithTags: ['scope:frontend', 'scope:shared'],
+              bannedExternalImports: ['@nestjs/*', '@splinetool/*'],
+            },
+          ],
+        },
+      ],
+    },
+  },
   TSLint.configs.eslintRecommended,
   ...TSLint.configs.recommended,
+  {
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { ignoreRestSiblings: true },
+      ],
+    },
+  },
+  {
+    files: ['**/*.config.js'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 );
