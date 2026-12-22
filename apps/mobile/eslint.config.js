@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 const frontendConfig = require('../frontend/eslint.config.js');
 
 module.exports = [
