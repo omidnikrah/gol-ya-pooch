@@ -1,4 +1,4 @@
-import { socket } from '@gol-ya-pooch/frontend/services';
+import { send, socket } from '@gol-ya-pooch/frontend/services';
 import { Events } from '@gol-ya-pooch/shared';
 import { useEffect, useState } from 'react';
 
@@ -16,16 +16,17 @@ export const useSocket = () => {
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on(Events.GAME_EXCEPTION, handleGameException);
+    setIsConnected(socket.connected);
 
     return () => {
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
-      socket.off(Events.GAME_EXCEPTION);
+      socket.off(Events.GAME_EXCEPTION, handleGameException);
     };
   }, []);
 
   const emit = <T>(event: string, data: T) => {
-    socket?.emit(event, data);
+    send(event, data);
   };
 
   const on = <T>(event: string, callback: (data: T) => void) => {

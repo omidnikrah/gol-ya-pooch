@@ -5,6 +5,7 @@ import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
 import { TeamNames } from '@gol-ya-pooch/shared';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'wouter';
 
 import GameTableIcon from './assets/game-table.svg';
 import {
@@ -22,6 +23,7 @@ const GameRoomPage = () => {
   const { phase, gameState } = useGameStore();
   const { player } = usePlayerStore();
   const { t } = useTranslation();
+  const [, navigate] = useLocation();
   const gameSize = gameState ? gameState.gameSize / 2 : 0;
   const playerTeamName = player?.team ?? 'teamA';
   useGameControls();
@@ -35,10 +37,49 @@ const GameRoomPage = () => {
     return teamAMembers + teamBMembers === gameState.gameSize;
   }, [gameState]);
 
-  if (error && error.type === 'game_not_found') {
+  if (
+    error &&
+    (error.type === 'game_not_found' ||
+      error.type === 'game_expired' ||
+      error.type === 'rate_limited')
+  ) {
+    const message =
+      error.type === 'game_expired'
+        ? 'mobile.code_expired'
+        : error.type === 'rate_limited'
+          ? 'mobile.code_rate'
+          : 'room.not_found.message';
+
     return (
       <div className="text-center text-white text-2xl ltr-dir:direction-ltr">
-        {t('room.not_found.message')}
+        {t(message)}
+      </div>
+    );
+  }
+
+  const seated =
+    !!player &&
+    !!gameState &&
+    [...gameState.teams.teamA.members, ...gameState.teams.teamB.members].some(
+      ({ id }) => id === player.id,
+    );
+  const seatsTaken = gameState
+    ? gameState.teams.teamA.members.length +
+      gameState.teams.teamB.members.length
+    : 0;
+
+  if (gameState && !seated && seatsTaken >= gameState.gameSize) {
+    return (
+      <div className="flex flex-col items-center gap-4 text-center text-white text-2xl">
+        <p>{t('mobile.table_full')}</p>
+        <p className="text-lg">{t('mobile.table_full_hint')}</p>
+        <button
+          type="button"
+          className="rounded-full bg-white px-6 py-2 text-base text-black"
+          onClick={() => navigate('/')}
+        >
+          {t('game_result.back_home')}
+        </button>
       </div>
     );
   }

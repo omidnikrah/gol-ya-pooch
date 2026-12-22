@@ -1,0 +1,944 @@
+@import '../../frontend/src/styles/fonts.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Lalezar is drawn after the film posters and shop signs of old Tehran. */
+@font-face {
+  font-family: 'Lalezar';
+  src: url('./assets/fonts/lalezar-arabic-400-normal.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE80-FEFC;
+}
+
+@font-face {
+  font-family: 'Lalezar';
+  src: url('./assets/fonts/lalezar-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2013-2026;
+}
+
+/* Six inks, like a cheap matchbox label. Nothing else is printed. */
+:root {
+  --ink: #211e1a;
+  --cream: #f2e4c9;
+  --saffron: #ffbf00;
+  --red: #a63232;
+  --teal: #28635b;
+  --walnut: #493326;
+  /* Chrome 101 WebView ignores dvh, and a dvh value inside a custom
+     property still overrides the vh fallback. Keep one viewport unit. */
+  --vh: 1vh;
+}
+
+@supports (height: 1dvh) {
+  :root {
+    --vh: 1dvh;
+  }
+}
+
+/*
+ * One rhythm for the whole game. --quick and --scene are also used by
+ * motion.ts to unmount a scene once it has left.
+ */
+:root {
+  --tap: 60ms;
+  --quick: 180ms;
+  --move: 280ms;
+  --scene: 420ms;
+  /* Arrives fast and lands softly. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Picks up speed on the way out. */
+  --ease-in: cubic-bezier(0.55, 0, 0.75, 0.2);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Put down with a little give, never a bounce. */
+  --ease-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+body {
+  background: var(--walnut);
+  color: var(--cream);
+  font-family: 'IranYekan', sans-serif;
+  direction: rtl;
+  overflow: hidden;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+html.native-android,
+html.native-android body {
+  background: #a63232;
+}
+
+html.keyboard-open .backdrop {
+  align-items: flex-start;
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+html[lang='en'] body {
+  direction: ltr;
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 2px;
+}
+
+.screen {
+  position: relative;
+  height: calc(var(--vh) * 100);
+  padding: max(0.6rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(0.9rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+
+/* Paper grain over everything, it ties the drawings and the controls. */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: url('./assets/grain.png');
+  background-size: 160px;
+}
+
+/* --- lettering --- */
+.display {
+  font-family: 'Lalezar', 'IranYekan', sans-serif;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+/* Sign painter's block letters. */
+.sign {
+  font-family: 'Lalezar', 'IranYekan', sans-serif;
+  font-weight: 400;
+  line-height: 1;
+  text-shadow:
+    0.035em 0 var(--ink),
+    -0.035em 0 var(--ink),
+    0 0.035em var(--ink),
+    0 -0.035em var(--ink),
+    0.025em 0.025em var(--ink),
+    -0.025em 0.025em var(--ink),
+    0.025em -0.025em var(--ink),
+    -0.025em -0.025em var(--ink),
+    -0.03em 0.06em var(--ink),
+    -0.05em 0.09em var(--ink),
+    -0.07em 0.12em var(--ink);
+}
+
+/* One pass of a wide brush behind a line of text. */
+.stroke {
+  display: inline-block;
+  padding: 0.3em 1.1em 0.25em;
+  background: url('./assets/stroke-cream.svg') center / 100% 100% no-repeat;
+  color: var(--ink);
+  text-align: center;
+}
+
+.stroke-saffron {
+  background-image: url('./assets/stroke-saffron.svg');
+}
+
+.stroke-red {
+  background-image: url('./assets/stroke-red.svg');
+  color: var(--cream);
+}
+
+.stroke-teal {
+  background-image: url('./assets/stroke-teal.svg');
+  color: var(--cream);
+}
+
+/* --- enamel plates: buttons, the scoreboard and notices --- */
+.plate {
+  border: 1px solid transparent;
+  border-image: url('./assets/plate-cream.svg') 22 22 30 22 fill / 22px 22px
+    30px 22px;
+  color: var(--ink);
+}
+
+.plate-saffron {
+  border-image-source: url('./assets/plate-saffron.svg');
+}
+
+.plate-red {
+  border-image-source: url('./assets/plate-red.svg');
+  color: var(--cream);
+}
+
+.plate-teal {
+  border-image-source: url('./assets/plate-teal.svg');
+  color: var(--cream);
+}
+
+.plate-wood {
+  border-image-source: url('./assets/plate-wood.svg');
+  color: var(--cream);
+}
+
+.game-button {
+  min-height: 3.4rem;
+  padding: 0.35rem 1rem 0.85rem;
+  font-family: 'Lalezar', 'IranYekan', sans-serif;
+  font-size: 1.3rem;
+  line-height: 1.15;
+  /* Released: springs back up with a hair of overshoot. */
+  transition:
+    transform var(--quick) var(--ease-pop),
+    clip-path var(--quick) var(--ease-pop),
+    filter var(--quick) var(--ease-out);
+}
+
+html[lang='en'] .game-button {
+  font-size: 1.1rem;
+}
+
+/* data-pressed holds the press long enough to be seen on a quick tap. */
+.game-button:active:not(:disabled),
+.game-button[data-pressed]:not(:disabled) {
+  transform: translateY(6px);
+  clip-path: inset(0 0 6px);
+  transition-duration: var(--tap);
+  transition-timing-function: var(--ease-out);
+}
+
+.game-button:disabled {
+  filter: grayscale(0.7) brightness(0.72);
+}
+
+/* --- places --- */
+.cafe {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100%, calc(var(--vh) * 61.6));
+  aspect-ratio: 800 / 1300;
+  transform: translateX(-50%);
+}
+
+/*
+ * One illustrated table. The wood surface in room.webp starts at 428/800 of
+ * the image width, so every seat is placed from --table-edge rather than
+ * from a separate viewport guess.
+ */
+.table-scene {
+  background: #28635a;
+  --safe-top: max(0.6rem, env(safe-area-inset-top));
+  --hud: 4rem;
+  --rival-h: var(--rival);
+  --rival-top: calc(var(--safe-top) + var(--hud));
+  /* The far edge meets the bottom of the seated rival. */
+  --table-edge: calc(var(--rival-top) + var(--rival-h) * 0.98);
+  --room-width: max(100vw, calc(var(--vh) * 65));
+  --wood: 0.535;
+  --hand-far: calc(var(--rival-h) * 0.726);
+  --hand-near: calc(var(--rival-h) * 0.76);
+  --dock-reserve: 8.6rem;
+  /* Sit the near hands above the dock; never climb onto the far hands. */
+  --near-seat-top: max(
+    calc(var(--table-edge) + var(--hand-far) * 0.7),
+    calc(var(--vh) * 100 - var(--dock-reserve) - var(--hand-near) - 2.3rem)
+  );
+}
+
+.room {
+  position: absolute;
+  top: calc(var(--table-edge) - var(--wood) * var(--room-width));
+  left: 50%;
+  width: var(--room-width);
+  max-width: none;
+  transform: translateX(-50%);
+}
+
+.seat-row {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  width: min(100% - 2rem, 28rem);
+  transform: translateX(-50%);
+}
+
+.seat-row-far {
+  top: var(--rival-top);
+}
+
+.seat-row-near {
+  top: var(--near-seat-top);
+}
+
+.invite-slot {
+  position: absolute;
+  top: calc(var(--table-edge) + var(--hand-far) * 0.15);
+  left: 50%;
+  z-index: 4;
+  width: min(100% - 2rem, 20rem);
+  transform: translateX(-50%);
+}
+
+/* Guessing lights the rivals, hiding lights your own hands. */
+.light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--scene) var(--ease-in-out);
+}
+
+.light-guess {
+  background: linear-gradient(transparent 50%, rgb(33 30 26 / 0.6) 80%);
+}
+
+.light-hide {
+  background: linear-gradient(
+    rgb(33 30 26 / 0.72) 22%,
+    transparent 55%,
+    transparent
+  );
+}
+
+[data-mode='guess'] .light-guess,
+[data-mode='hide'] .light-hide {
+  opacity: 1;
+}
+
+/* --- hands and people --- */
+.hand {
+  transition: transform var(--move) var(--ease-pop);
+}
+
+.hand-press {
+  display: block;
+  transition: transform var(--quick) var(--ease-pop);
+}
+
+button:active:not(:disabled) .hand-press {
+  transform: scale(0.93);
+  transition-duration: var(--tap);
+  transition-timing-function: var(--ease-out);
+}
+
+/* A fist lets go with a small release, and clenches with a squeeze. */
+.hand-opens {
+  animation: hand-opens var(--move) var(--ease-out);
+}
+
+@keyframes hand-opens {
+  from {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.04);
+  }
+}
+
+.hand-closes {
+  animation: hand-closes var(--quick) var(--ease-out);
+}
+
+@keyframes hand-closes {
+  from {
+    transform: scale(1.06);
+  }
+  50% {
+    transform: scale(0.95);
+  }
+}
+
+.gol-in {
+  animation: gol-in var(--move) var(--ease-pop) backwards;
+}
+
+@keyframes gol-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* Someone pulls up a chair. */
+.seat-in {
+  animation: seat-in var(--move) var(--ease-out) backwards;
+}
+
+@keyframes seat-in {
+  from {
+    transform: translateY(14px) scale(0.97);
+    opacity: 0;
+  }
+}
+
+.hand-idle {
+  animation: hand-idle 1.9s ease-in-out infinite alternate;
+}
+
+@keyframes hand-idle {
+  to {
+    transform: translateY(3%) rotate(calc(var(--side) * -1.2deg));
+  }
+}
+
+.hand-shuffle {
+  animation: hand-shuffle 260ms ease-in-out infinite alternate;
+}
+
+@keyframes hand-shuffle {
+  from {
+    transform: translateX(calc(var(--side) * -8%))
+      rotate(calc(var(--side) * -5deg));
+  }
+  to {
+    transform: translate(calc(var(--side) * 52%), 5%)
+      rotate(calc(var(--side) * 12deg));
+  }
+}
+
+.hand-shadow {
+  border-radius: 50%;
+  background: rgb(33 30 26 / 0.4);
+}
+
+.rival {
+  transform-origin: bottom;
+  animation: rival 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes rival {
+  to {
+    transform: scaleY(1.018) rotate(0.6deg);
+  }
+}
+
+.rival-active {
+  animation: rival-active 300ms ease-in-out infinite alternate;
+}
+
+@keyframes rival-active {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: translateY(-2%) rotate(1.6deg);
+  }
+}
+
+.mark {
+  animation: mark var(--move) cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+@keyframes mark {
+  from {
+    transform: scale(1.7) rotate(-50deg);
+    opacity: 0;
+  }
+}
+
+.mark-hint {
+  animation: mark-hint 700ms ease-in-out infinite alternate;
+}
+
+@keyframes mark-hint {
+  from {
+    transform: scale(0.94);
+    opacity: 0.55;
+  }
+}
+
+/* Banter shows up, is read and gets out of the way. */
+.say {
+  animation: say 3.4s both;
+}
+
+@keyframes say {
+  0% {
+    transform: scale(0.4) rotate(6deg);
+    opacity: 0;
+  }
+  7%,
+  90% {
+    transform: rotate(-3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-3deg);
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.stamp {
+  border: 3px solid currentColor;
+  border-radius: 4px;
+  padding: 0.1rem 0.7rem 0;
+  background: var(--cream);
+  color: var(--red);
+  animation: stamp 220ms cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+  transform: rotate(-9deg);
+}
+
+@keyframes stamp {
+  from {
+    transform: rotate(-9deg) scale(2.4);
+    opacity: 0;
+  }
+}
+
+.flip {
+  animation: flip var(--scene) var(--ease-pop);
+  transform-origin: top;
+}
+
+@keyframes flip {
+  from {
+    transform: perspective(200px) rotateX(-100deg);
+  }
+}
+
+/* --- posters --- */
+.poster {
+  background: center / cover no-repeat;
+}
+
+.poster-saffron {
+  background-image: url('./assets/burst-saffron.svg');
+}
+
+.poster-red {
+  background-image: url('./assets/burst-red.svg');
+}
+
+.poster-teal {
+  background-image: url('./assets/burst-teal.svg');
+}
+
+.poster-ink {
+  background-image: url('./assets/burst-ink.svg');
+}
+
+/* Nothing to cast a shadow on. */
+.poster .hand-shadow {
+  display: none;
+}
+
+/*
+ * A new colour is stamped over the old one from a point out. irisAt() in
+ * motion.ts sets the point and a radius that just reaches the far corner,
+ * so the edge moves from the first frame to the last.
+ */
+.poster-in {
+  animation: poster-in 440ms var(--ease-out) backwards;
+}
+
+@keyframes poster-in {
+  from {
+    clip-path: circle(0 at var(--origin, 50% 40%));
+  }
+  to {
+    clip-path: circle(var(--reach, 145%) at var(--origin, 50% 40%));
+  }
+}
+
+/* The same circle closing on the place where the game goes on. */
+.iris-out {
+  pointer-events: none;
+  animation: iris-out var(--scene) var(--ease-in) forwards;
+}
+
+@keyframes iris-out {
+  from {
+    clip-path: circle(var(--reach, 145%) at var(--origin, 50% 40%));
+  }
+  to {
+    clip-path: circle(0 at var(--origin, 50% 40%));
+  }
+}
+
+.slam {
+  animation: slam 320ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+@keyframes slam {
+  from {
+    transform: scale(2.2) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+.rise {
+  animation: rise var(--move) var(--ease-out) backwards;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+.fade-out {
+  pointer-events: none;
+  animation: fade-out var(--quick) var(--ease-in) forwards;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Whatever the dock offers next slides up into the player's thumb. */
+.dock > * {
+  animation: rise var(--move) var(--ease-out) backwards;
+}
+
+/* --- counting down --- */
+
+/* Each numeral is dropped on the poster, then swells waiting for the next. */
+.count-in {
+  animation: count-in 340ms backwards;
+}
+
+@keyframes count-in {
+  0% {
+    transform: scale(1.9) rotate(6deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  35% {
+    transform: scale(0.92) rotate(-1deg);
+    opacity: 1;
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.count-swell {
+  animation: count-swell 1s var(--ease-in) both;
+}
+
+@keyframes count-swell {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+/* The numeral being printed over stays where its swell left it. */
+.count-still {
+  transform: scale(1.06);
+}
+
+/* --- the called fist --- */
+
+/* Shakes harder and harder, then winds up just before it opens. */
+.suspense {
+  animation: suspense 950ms linear both;
+}
+
+@keyframes suspense {
+  0% {
+    transform: none;
+  }
+  10% {
+    transform: translate(-1px, 0) rotate(-0.6deg);
+  }
+  20% {
+    transform: translate(1px, -1px) rotate(0.6deg);
+  }
+  30% {
+    transform: translate(-2px, 1px) rotate(-1deg);
+  }
+  40% {
+    transform: translate(2px, -1px) rotate(1deg);
+  }
+  50% {
+    transform: translate(-3px, 1px) rotate(-1.4deg);
+  }
+  60% {
+    transform: translate(3px, -2px) rotate(1.6deg);
+  }
+  70% {
+    transform: translate(-4px, 1px) rotate(-2deg);
+  }
+  78% {
+    transform: translate(4px, -2px) rotate(2deg);
+    animation-timing-function: var(--ease-out);
+  }
+  88%,
+  100% {
+    transform: translateY(5%) scale(0.9);
+  }
+}
+
+/* Opens from exactly where the wind-up stopped. */
+.pop {
+  animation: pop var(--move) var(--ease-pop) backwards;
+}
+
+@keyframes pop {
+  from {
+    transform: translateY(5%) scale(0.9);
+  }
+}
+
+/* --- the end of the game --- */
+
+/* Somebody's tea teeters, then goes over. */
+.topple {
+  transform: rotate(78deg);
+  transform-origin: 85% 95%;
+  animation: topple 900ms backwards;
+}
+
+@keyframes topple {
+  0% {
+    transform: rotate(-4deg);
+    opacity: 0;
+    animation-timing-function: var(--ease-out);
+  }
+  18% {
+    transform: none;
+    opacity: 1;
+    animation-timing-function: var(--ease-in-out);
+  }
+  36% {
+    transform: rotate(-9deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6);
+  }
+  78% {
+    transform: rotate(84deg);
+    animation-timing-function: var(--ease-out);
+  }
+  90% {
+    transform: rotate(75deg);
+  }
+}
+
+/* --- dialogs --- */
+.backdrop {
+  animation: fade-in var(--quick) var(--ease-out) backwards;
+}
+
+.dialog {
+  animation: dialog-in var(--move) var(--ease-pop) backwards;
+}
+
+/* A short wait, so a blink of the connection shows nothing at all. */
+.backdrop-late,
+.backdrop-late .dialog {
+  animation-delay: 400ms;
+}
+
+.backdrop.leaving {
+  pointer-events: none;
+  animation: fade-out var(--quick) var(--ease-in) forwards;
+}
+
+.leaving .dialog {
+  animation: dialog-out var(--quick) var(--ease-in) forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    transform: translateY(28px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-out {
+  to {
+    transform: translateY(20px) scale(0.97);
+    opacity: 0;
+  }
+}
+
+/* --- picking a team --- */
+.team-half {
+  transition: flex-grow var(--move) var(--ease-out);
+}
+
+.team-dim {
+  transition: opacity var(--move) var(--ease-out);
+}
+
+/* Once a team is taken, the two halves part like doors onto the table. */
+.door-up,
+.door-down {
+  pointer-events: none;
+  animation: door-up var(--scene) var(--ease-in) forwards;
+}
+
+.door-down {
+  animation-name: door-down;
+}
+
+@keyframes door-up {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes door-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+.splash {
+  animation: splash 420ms cubic-bezier(0.7, 0, 0.8, 0.4) 1.1s both;
+}
+
+@keyframes splash {
+  to {
+    transform: translateY(-102%);
+  }
+}
+
+/* --- tossing a matchbox decides who starts --- */
+.matchbox {
+  transform-style: preserve-3d;
+  animation: matchbox 1.5s cubic-bezier(0.3, 0.1, 0.3, 1) both;
+}
+
+.matchbox > * {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@keyframes matchbox {
+  0% {
+    transform: translateY(60px) rotateX(0);
+  }
+  45% {
+    transform: translateY(-110px) rotateX(1000deg) rotateZ(14deg);
+  }
+  88% {
+    transform: translateY(8px) rotateX(var(--stop)) rotateZ(-5deg);
+  }
+  100% {
+    transform: rotateX(var(--stop)) rotateZ(-4deg);
+  }
+}
+
+/* --- toasts come from the web app, only their look is ours --- */
+.toasts > div {
+  margin: 0;
+  padding: 0.55rem 1.4rem 0.5rem;
+  border-radius: 0;
+  background: url('./assets/stroke-cream.svg') center / 100% 100% no-repeat;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.toasts > div:not(:last-child) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-idle,
+  .rival,
+  .mark,
+  .mark-hint,
+  .slam,
+  .rise,
+  .dock > *,
+  .flip,
+  .stamp,
+  .poster-in,
+  .count-in,
+  .count-swell,
+  .suspense,
+  .pop,
+  .topple,
+  .hand-opens,
+  .hand-closes,
+  .gol-in,
+  .seat-in,
+  .dialog {
+    animation: none;
+  }
+
+  .count-still {
+    transform: none;
+  }
+
+  /* Scenes still leave, they only fade instead of moving. */
+  .iris-out,
+  .door-up,
+  .door-down,
+  .leaving .dialog {
+    animation: fade-out var(--quick) linear forwards;
+  }
+
+  .game-button,
+  .hand,
+  .hand-press,
+  .team-half {
+    transition-duration: 0s;
+  }
+
+  .hand-shuffle {
+    animation-duration: 900ms;
+  }
+
+  .splash {
+    animation: appear 200ms 1.1s reverse both;
+  }
+
+  .matchbox {
+    animation: none;
+    transform: rotateX(var(--stop));
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.countdown-ring {
+  stroke-dasharray: 100;
+  animation: countdown var(--countdown) linear forwards;
+}
+
+@keyframes countdown {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown-ring {
+    animation: none;
+  }
+}

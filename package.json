@@ -3,7 +3,9 @@
   "version": "1.11.0",
   "license": "MIT",
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "apk": "env -u VITE_SOCKET_SERVER_URL -u VITE_SHARE_URL vite build --config apps/mobile/vite.config.ts && cd apps/mobile && cap sync android && cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew assembleRelease && if [ -f app/build/outputs/apk/release/app-release.apk ]; then apk=app/build/outputs/apk/release/app-release.apk; else apk=app/build/outputs/apk/release/app-release-unsigned.apk; fi && cp \"$apk\" \"../../../golyapooch-$npm_package_version.apk\" && cd ../../.. && yarn vt",
+    "vt": "shasum -a 256 golyapooch-$npm_package_version.apk && curl -s --request POST --url https://www.virustotal.com/api/v3/files --header \"x-apikey: $(cat .vt-key)\" --form file=@golyapooch-$npm_package_version.apk"
   },
   "author": {
     "name": "Omid Nikrah",
@@ -15,6 +17,14 @@
     "url": "git+https://github.com/omidnikrah/gol-ya-pooch.git"
   },
   "dependencies": {
+    "@capacitor/android": "7",
+    "@capacitor/app": "7",
+    "@capacitor/core": "7",
+    "@capacitor/haptics": "7",
+    "@capacitor/keyboard": "7",
+    "@capacitor/share": "7",
+    "@capacitor/splash-screen": "7",
+    "@capacitor/status-bar": "7",
     "@heroicons/react": "^2.2.0",
     "@nestjs/common": "^10.0.2",
     "@nestjs/core": "^10.0.2",
@@ -46,6 +56,7 @@
     "zustand": "^5.0.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "7",
     "@eslint/js": "^9.8.0",
     "@nestjs/config": "^3.3.0",
     "@nestjs/schematics": "^10.0.1",

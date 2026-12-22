@@ -1,13 +1,3 @@
-import type { GameState, Player, TeamNames } from '@gol-ya-pooch/shared';
-import { IsString } from 'class-validator';
+import { ActionDTO } from './action.dto';
 
-export class ReadyTeamDTO {
-  @IsString()
-  gameId: GameState['gameId'];
-
-  @IsString()
-  team: TeamNames;
-
-  @IsString()
-  playerId: Player['id'];
-}
+export class ReadyTeamDTO extends ActionDTO {}

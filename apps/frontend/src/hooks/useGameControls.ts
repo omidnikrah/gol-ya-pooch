@@ -1,5 +1,6 @@
 import { useToast } from '@gol-ya-pooch/frontend/components';
 import { GamePhases, Toasts } from '@gol-ya-pooch/frontend/enums';
+import { newActionId } from '@gol-ya-pooch/frontend/services';
 import {
   useGameStore,
   useMessagesStore,
@@ -27,7 +28,7 @@ import { useKeyPress, useSocket, useSound } from '.';
 
 const SIX_PLAYERS_GAME_SIZE = 6;
 
-export const useGameControls = () => {
+export const useGameControls = ({ silent = false } = {}) => {
   const params = useParams();
   const {
     phase,
@@ -45,7 +46,16 @@ export const useGameControls = () => {
   const { player, setObjectLocation } = usePlayerStore();
   const { setMessage } = useMessagesStore();
   const { emit, on, off } = useSocket();
-  const { showToast, dismissToastByName } = useToast();
+  const toast = useToast();
+  const { dismissToastByName } = toast;
+  const showToast = (...args: Parameters<typeof toast.showToast>) => {
+    if (!silent) toast.showToast(...args);
+  };
+  const turn = () => ({
+    gameId: gameState?.gameId,
+    round: gameState?.round,
+    actionId: newActionId(),
+  });
   const [isPlaying, setIsPlaying] = useState(false);
   const targetFillHandData = useRef<{
     toPlayerId: string;
@@ -82,6 +92,8 @@ export const useGameControls = () => {
           break;
       }
 
+      if (!toPlayerId) return;
+
       if (!filledHands.current.includes(toPlayerId)) {
         targetFillHandData.current = {
           toPlayerId,
@@ -91,7 +103,7 @@ export const useGameControls = () => {
         filledHands.current = [...filledHands.current, toPlayerId];
 
         emit(Events.PLAYER_FILL_HAND, {
-          gameId: gameState.gameId,
+          ...turn(),
           fromPlayerId: player?.id,
           toPlayerId,
           direction: hand,
@@ -118,8 +130,8 @@ export const useGameControls = () => {
       dismissToastByName(Toasts.REQUESTED_EMPTY_PLAY);
 
       emit(Events.PLAYER_PLAYING, {
+        ...turn(),
         playerId: player?.id,
-        gameId: gameState?.gameId,
       });
 
       if (player?.objectLocation) {
@@ -128,8 +140,8 @@ export const useGameControls = () => {
           hand,
         });
         emit(Events.CHANGE_OBJECT_LOCATION, {
+          ...turn(),
           playerId: player?.id,
-          gameId: gameState?.gameId,
           hand,
         });
       }
@@ -148,7 +160,7 @@ export const useGameControls = () => {
     handleEmitPlaying('right');
   });
 
-  useKeyPress('Space', () => {
+  const giveObject = () => {
     if (
       phase === GamePhases.SPREADING_OBJECT &&
       gameState?.gameMaster === player?.id &&
@@ -156,13 +168,15 @@ export const useGameControls = () => {
     ) {
       setObjectLocation(null);
       emit(Events.CHANGE_OBJECT_LOCATION, {
+        ...turn(),
         playerId: targetFillHandData.current.toPlayerId,
-        gameId: gameState?.gameId,
         hand: targetFillHandData.current.hand,
       });
       targetFillHandData.current = null;
     }
-  });
+  };
+
+  useKeyPress('Space', giveObject);
 
   useEffect(() => {
     if (requestedPlayerIdToEmptyPlay === player?.id && !isPlaying) {
@@ -174,7 +188,7 @@ export const useGameControls = () => {
         Toasts.REQUESTED_EMPTY_PLAY,
       );
     }
-  }, [requestedPlayerIdToEmptyPlay, player, isPlaying]);
+  }, [requestedPlayerIdToEmptyPlay, player?.id, isPlaying]);
 
   useEffect(() => {
     on(Events.GAME_STATE_UPDATED, (data: PublicGameState) => {
@@ -244,8 +258,8 @@ export const useGameControls = () => {
       },
     );
 
-    on(Events.REACH_EMPTY_PLAYS_LIMIT, (data: { message: string }) => {
-      showToast(data.message, 3000);
+    on(Events.REACH_EMPTY_PLAYS_LIMIT, () => {
+      toast.showToast(t('empty_plays_limit.toast_message'), 3000);
     });
 
     return () => {
@@ -256,6 +270,18 @@ export const useGameControls = () => {
       off(Events.REACH_EMPTY_PLAYS_LIMIT);
     };
   }, []);
+
+  useEffect(() => {
+    if (phase !== GamePhases.SPREADING_OBJECT) {
+      filledHands.current = [];
+      targetFillHandData.current = null;
+    }
+    return () => {
+      dismissToastByName(Toasts.REQUESTED_EMPTY_PLAY);
+      dismissToastByName(Toasts.SPREAD_OBJECT);
+      dismissToastByName(Toasts.WAITING_FOR_SPREAD_OBJECT);
+    };
+  }, [gameState?.round, gameState?.gameId, phase]);
 
   useEffect(() => {
     if (phase === GamePhases.SPREADING_OBJECT) {
@@ -281,19 +307,7 @@ export const useGameControls = () => {
     on(Events.PLAYER_FILL_HAND, (data: PlayerFillHand) => {
       setHandFillingData(data);
       filledHands.current = data.filledHands;
-      setTimeout(() => {
-        setHandFillingData(null);
-
-        if (
-          gameState &&
-          filledHands.current.length + 1 === gameState.gameSize / 2
-        ) {
-          setGamePhase(GamePhases.PLAYING);
-          filledHands.current = [];
-          targetFillHandData.current = null;
-          dismissToastByName(Toasts.WAITING_FOR_SPREAD_OBJECT);
-        }
-      }, 10000);
+      setTimeout(() => setHandFillingData(null), 10000);
     });
 
     return () => {
@@ -332,5 +346,5 @@ export const useGameControls = () => {
     };
   }, [params.gameId]);
 
-  return null;
+  return { playHand: handleEmitPlaying, giveObject };
 };
