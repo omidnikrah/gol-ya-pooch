@@ -6,6 +6,12 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+gradle.taskGraph.whenReady { graph ->
+    if (!keystorePropertiesFile.exists() && graph.allTasks.any { it.name.contains('Release') }) {
+        throw new GradleException('Missing android/keystore.properties: release builds must be signed with the upload key.')
+    }
+}
+
 android {
     namespace "toys.omid.golyapooch"
     compileSdk rootProject.ext.compileSdkVersion
@@ -13,8 +19,8 @@ android {
         applicationId "toys.omid.golyapooch"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 11001
-        versionName "1.10.1"
+        versionCode 11200
+        versionName "1.12.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
