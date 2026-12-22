@@ -46,3 +46,6 @@ Thumbs.db
 .env
 .vt-key
 golyapooch*.apk
+**/keystore.properties
+**/*.keystore
+**/*.jks
