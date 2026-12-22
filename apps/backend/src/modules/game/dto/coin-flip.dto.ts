@@ -1,7 +1,3 @@
-import type { GameState } from '@gol-ya-pooch/shared';
-import { IsString } from 'class-validator';
+import { ActionDTO } from './action.dto';
 
-export class CoinFlipDTO {
-  @IsString()
-  gameId: GameState['gameId'];
-}
+export class CoinFlipDTO extends ActionDTO {}

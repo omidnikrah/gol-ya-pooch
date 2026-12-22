@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import Redis, { RedisOptions } from 'ioredis';
 
+import { InstanceLease } from './instance-lease';
+
 @Global()
 @Module({})
 export class RedisModule implements OnApplicationShutdown {
@@ -24,7 +26,7 @@ export class RedisModule implements OnApplicationShutdown {
 
     return {
       module: RedisModule,
-      providers: [redisProvider],
+      providers: [redisProvider, InstanceLease],
       exports: [Redis],
     };
   }

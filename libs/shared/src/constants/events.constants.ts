@@ -10,6 +10,10 @@ export const Events = {
   GET_ROOM_INFO: 'game:room:getInfo',
   ROOM_INFO_FETCHED: 'game:room:infoFetched',
   GAME_STATE_UPDATED: 'game:room:stateUpdated',
+  GAME_SYNC: 'game:room:sync',
+  LEAVE_GAME_ROOM: 'game:room:leave',
+  GAME_REMATCH: 'game:room:rematch',
+  SESSION: 'session',
 
   CHANGE_OBJECT_LOCATION: 'game:object:changeLocation',
   OBJECT_LOCATION_CHANGED: 'game:object:locationChanged',
@@ -29,6 +33,7 @@ export const Events = {
   PLAYER_RECEIVE_OBJECT: 'game:player:receiveObject',
   PLAYER_FILL_HAND: 'game:player:fillHand',
   PLAYER_EMPTY_HAND: 'game:player:emptyHand',
+  PLAYER_PRESENCE: 'game:player:presence',
 
   GAME_EXCEPTION: 'exception',
 };
