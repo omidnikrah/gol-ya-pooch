@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "toys.omid.golyapooch",
-      "sha256_cert_fingerprints": []
+      "sha256_cert_fingerprints": ["CF:AF:F8:D8:D3:46:FD:FB:B7:0C:EA:66:93:05:D4:09:BF:BE:4D:BB:08:08:8A:2C:19:18:D6:38:4A:2D:52:66"]
     }
   }
 ]
