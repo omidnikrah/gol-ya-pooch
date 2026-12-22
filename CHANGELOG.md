@@ -3,6 +3,30 @@
 All notable changes to this project will be documented in this file.
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for commit guidelines.
 
+# [v1.12.0](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.11.0...v1.12.0) (2026-12-22)
+
+## ✨ New Features
+- [`329e422`](https://github.com/omidnikrah/gol-ya-pooch/commit/329e422)  feat: keep room ids as UUIDs and add a short join code 
+- [`2aa1257`](https://github.com/omidnikrah/gol-ya-pooch/commit/2aa1257)  feat: share toast, sound, and copy adapters for mobile 
+- [`e174999`](https://github.com/omidnikrah/gol-ya-pooch/commit/e174999)  feat: add the mobile home, lobby, and join flow 
+- [`83dfc07`](https://github.com/omidnikrah/gol-ya-pooch/commit/83dfc07)  feat: add mobile gameplay, hands, and reveal 
+- [`432569e`](https://github.com/omidnikrah/gol-ya-pooch/commit/432569e)  feat: open invite links in the Android app 
+- [`353f85f`](https://github.com/omidnikrah/gol-ya-pooch/commit/353f85f)  feat: native Android splash, icon, haptics, back button and keep-awake 
+- [`83207e6`](https://github.com/omidnikrah/gol-ya-pooch/commit/83207e6)  feat: copy table codes, explain expired ones and confirm leaving 
+- [`a09fea2`](https://github.com/omidnikrah/gol-ya-pooch/commit/a09fea2)  feat: keep players seated through drops, with pause, rules and rematch 
+
+## 🐛 Bug Fixes
+- [`58d62a0`](https://github.com/omidnikrah/gol-ya-pooch/commit/58d62a0)  fix: show our revealed hand from our side of the table 
+- [`f2341de`](https://github.com/omidnikrah/gol-ya-pooch/commit/f2341de)  fix: explain when a table is missing, full, or already started 
+- [`5b6a8f8`](https://github.com/omidnikrah/gol-ya-pooch/commit/5b6a8f8)  fix: shuffle hands as soon as empty play is requested 
+
+## 🔒 Security Issues
+- [`06f4b4f`](https://github.com/omidnikrah/gol-ya-pooch/commit/06f4b4f)  fix: make the server the referee for every move, seat and reconnect 
+
+
+
+# [1.12.0](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.11.0...v1.12.0) (2026-12-22)
+
 # [v1.11.0](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.10.1...v1.11.0) (2026-12-11)
 
 ## 🐛 Bug Fixes
