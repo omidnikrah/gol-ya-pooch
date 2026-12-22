@@ -53,6 +53,12 @@ export class InstanceLease implements OnModuleInit, OnApplicationShutdown {
     this.renewTimer.unref();
   }
 
+  async isHeld() {
+    return (
+      this.redis.status === 'ready' && (await this.redis.get(KEY)) === this.id
+    );
+  }
+
   async onApplicationShutdown() {
     clearInterval(this.renewTimer);
     await this.redis.eval(RELEASE, 1, KEY, this.id).catch(() => undefined);

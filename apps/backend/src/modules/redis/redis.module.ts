@@ -27,7 +27,7 @@ export class RedisModule implements OnApplicationShutdown {
     return {
       module: RedisModule,
       providers: [redisProvider, InstanceLease],
-      exports: [Redis],
+      exports: [Redis, InstanceLease],
     };
   }
 
