@@ -1,10 +1,12 @@
 import clsx from 'clsx';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 
 import { changeLanguage } from '../language';
 import { toggleSetting, useSettings } from '../settings';
 import { GameButton } from './GameButton';
+import { LeaveConfirm } from './LeaveConfirm';
 
 const OPTIONS = ['music', 'effects', 'vibration'] as const;
 
@@ -16,6 +18,7 @@ interface ISettingsSheetProps {
 export const SettingsSheet = ({ isLeaving, onClose }: ISettingsSheetProps) => {
   const settings = useSettings();
   const [location, navigate] = useLocation();
+  const [isLeaveOpen, setIsLeaveOpen] = useState(false);
   const {
     t,
     i18n: { language },
@@ -76,17 +79,21 @@ export const SettingsSheet = ({ isLeaving, onClose }: ISettingsSheetProps) => {
         </div>
         <GameButton onClick={onClose}>{t('mobile.close')}</GameButton>
         {location !== '/' && (
-          <GameButton
-            color="red"
-            onClick={() => {
-              onClose();
-              navigate('/');
-            }}
-          >
+          <GameButton color="red" onClick={() => setIsLeaveOpen(true)}>
             {t('mobile.leave')}
           </GameButton>
         )}
       </div>
+      {isLeaveOpen && (
+        <LeaveConfirm
+          onStay={() => setIsLeaveOpen(false)}
+          onLeave={() => {
+            setIsLeaveOpen(false);
+            onClose();
+            navigate('/');
+          }}
+        />
+      )}
     </div>
   );
 };

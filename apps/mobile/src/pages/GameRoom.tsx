@@ -18,19 +18,23 @@ import { GameOver } from '../components/GameOver';
 import { TablePosition } from '../components/HandSprite';
 import { Hud } from '../components/Hud';
 import { Invite } from '../components/Invite';
+import { LeaveConfirm } from '../components/LeaveConfirm';
 import { Reveal } from '../components/Reveal';
 import { Seat } from '../components/Seat';
 import { TeamPicker } from '../components/TeamPicker';
 import { useGameEffects } from '../hooks/useGameEffects';
 import { usePresence } from '../hooks/usePresence';
 import { SCENE_OUT } from '../motion';
+import { setMatchAwake } from '../native';
+import { pushBackHandler } from '../native/back';
 import { vibrate } from '../settings';
+import { isShortCode, normalizeCode } from '../utils/roomCode';
 
 // How tall the people across the table are, by the size of their team.
 const RIVAL_HEIGHTS: Record<number, string> = {
-  1: 'min(15rem, 25vh)',
-  2: 'min(11rem, 20vh)',
-  3: 'min(7.5rem, 17vh)',
+  1: 'min(15rem, calc(var(--vh) * 25))',
+  2: 'min(11rem, calc(var(--vh) * 20))',
+  3: 'min(7.5rem, calc(var(--vh) * 17))',
 };
 
 interface IGameRoomPageProps {
@@ -53,13 +57,20 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
   const [picked, setPicked] = useState<IObjectLocation>();
   const [roomTimedOut, setRoomTimedOut] = useState(false);
   const [roomMissing, setRoomMissing] = useState(false);
+  const [roomExpired, setRoomExpired] = useState(false);
+  const [roomLimited, setRoomLimited] = useState(false);
+  const [isLeaveOpen, setIsLeaveOpen] = useState(false);
 
   useEffect(() => {
     setRoomMissing(false);
+    setRoomExpired(false);
+    setRoomLimited(false);
     setRoomTimedOut(false);
 
     const handleMissingRoom = (err: { type?: string }) => {
       if (err?.type === 'game_not_found') setRoomMissing(true);
+      if (err?.type === 'game_expired') setRoomExpired(true);
+      if (err?.type === 'rate_limited') setRoomLimited(true);
     };
 
     socket.on(Events.GAME_EXCEPTION, handleMissingRoom);
@@ -78,11 +89,12 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
   useEffect(() => setPicked(undefined), [gameState?.round]);
 
   useEffect(() => {
-    if (gameState || roomMissing || !isConnected) return;
+    if (gameState || roomMissing || roomExpired || roomLimited || !isConnected)
+      return;
 
     const timer = window.setTimeout(() => setRoomTimedOut(true), 8000);
     return () => window.clearTimeout(timer);
-  }, [gameState, roomMissing, isConnected, gameId]);
+  }, [gameState, roomMissing, roomExpired, roomLimited, isConnected, gameId]);
 
   const seated =
     !!player &&
@@ -90,6 +102,46 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
     [...gameState.teams.teamA.members, ...gameState.teams.teamB.members].some(
       ({ id }) => id === player.id,
     );
+
+  useEffect(() => {
+    const inMatch = !!gameState && phase !== GamePhases.GAME_FINISHED;
+    void setMatchAwake(inMatch);
+    return () => {
+      void setMatchAwake(false);
+    };
+  }, [gameState, phase]);
+
+  useEffect(() => {
+    return pushBackHandler(() => {
+      if (isLeaveOpen) {
+        setIsLeaveOpen(false);
+        return true;
+      }
+      if (
+        !gameState ||
+        roomMissing ||
+        roomExpired ||
+        roomLimited ||
+        roomTimedOut ||
+        !seated
+      ) {
+        navigate('/');
+        return true;
+      }
+      setIsLeaveOpen(true);
+      return true;
+    });
+  }, [
+    gameState,
+    isLeaveOpen,
+    navigate,
+    roomMissing,
+    roomExpired,
+    roomLimited,
+    roomTimedOut,
+    seated,
+  ]);
+
   const seatsTaken = gameState
     ? gameState.teams.teamA.members.length +
       gameState.teams.teamB.members.length
@@ -97,14 +149,32 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
   const roomIsFull = !!gameState && !seated && seatsTaken >= gameState.gameSize;
   const roomAlreadyStarted = !!gameState && !seated && !!gameState.currentTurn;
 
-  if (!gameState && (roomMissing || roomTimedOut)) {
+  if (
+    !gameState &&
+    (roomMissing || roomExpired || roomLimited || roomTimedOut)
+  ) {
+    const joinedByCode = isShortCode(normalizeCode(gameId ?? ''));
+    const message = roomLimited
+      ? 'mobile.code_rate'
+      : roomExpired
+        ? 'mobile.code_expired'
+        : roomMissing
+          ? joinedByCode
+            ? 'mobile.code_missing'
+            : 'room.not_found.message'
+          : 'mobile.invite_timeout';
+
     return (
       <main className="poster poster-teal screen flex items-center justify-center">
         <div className="plate flex w-full max-w-sm flex-col gap-5 p-6 pb-8 text-center">
           <h1 className="display text-4xl text-[--red]">
-            {t('mobile.no_table')}
+            {t(
+              roomMissing && joinedByCode
+                ? 'mobile.code_missing_title'
+                : 'mobile.no_table',
+            )}
           </h1>
-          {t(roomMissing ? 'room.not_found.message' : 'mobile.invite_timeout')}
+          {t(message)}
           <GameButton onClick={() => navigate('/')}>
             {t('mobile.back_home')}
           </GameButton>
@@ -176,7 +246,10 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
     return (
       <div
         data-row={position}
-        className="relative grid justify-center gap-x-1 direction-rtl"
+        className={clsx(
+          'seat-row grid justify-center gap-x-1 direction-rtl',
+          position === 'top' ? 'seat-row-far' : 'seat-row-near',
+        )}
         style={{
           gridTemplateColumns: `repeat(${seatsPerTeam}, minmax(0, 18rem))`,
         }}
@@ -222,28 +295,32 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
 
   return (
     <main
-      className="screen overflow-hidden"
+      className="screen table-scene overflow-hidden"
       data-mode={mode}
       style={
         {
           '--rival': RIVAL_HEIGHTS[seatsPerTeam],
-          '--edge': `calc(max(0.6rem, env(safe-area-inset-top)) + 4rem + var(--rival) * 0.98)`,
+          '--dock-reserve':
+            phase === GamePhases.WAITING_FOR_READY ? '5.4rem' : '8.6rem',
         } as CSSProperties
       }
     >
       <img src={roomImage} alt="" className="room" />
-      <div className="relative mx-auto flex h-full max-w-md flex-col">
-        <Hud onOpenSettings={onOpenSettings} isBoardHeld={!!result} />
-        <div className="relative flex min-h-0 flex-1 flex-col justify-between">
-          {renderSeats(opponentTeam, 'top')}
-          {isWaitingForPlayers && (
-            <Invite code={gameState.roomCode ?? gameState.gameId} />
-          )}
-          {renderSeats(myTeam, 'bottom')}
+      {renderSeats(opponentTeam, 'top')}
+      {isWaitingForPlayers && (
+        <div className="invite-slot">
+          <Invite roomId={gameState.gameId} roomCode={gameState.roomCode} />
         </div>
+      )}
+      {renderSeats(myTeam, 'bottom')}
+      <div className="pointer-events-none relative z-10 mx-auto flex h-full max-w-md flex-col">
+        <div className="pointer-events-auto">
+          <Hud onOpenSettings={onOpenSettings} isBoardHeld={!!result} />
+        </div>
+        <div className="min-h-0 flex-1" />
         <div
           className={clsx(
-            'dock relative z-10 mt-2 flex flex-col justify-center gap-1.5',
+            'dock pointer-events-auto relative z-10 mt-2 flex flex-col justify-center gap-1.5',
             phase === GamePhases.WAITING_FOR_READY
               ? 'min-h-16'
               : 'min-h-[7.75rem]',
@@ -273,6 +350,15 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
       )}
       {phase === GamePhases.GAME_FINISHED && <GameOver />}
       <ConnectionGuard />
+      {isLeaveOpen && (
+        <LeaveConfirm
+          onStay={() => setIsLeaveOpen(false)}
+          onLeave={() => {
+            setIsLeaveOpen(false);
+            navigate('/');
+          }}
+        />
+      )}
     </main>
   );
 };

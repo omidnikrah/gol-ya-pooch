@@ -37,10 +37,22 @@ const GameRoomPage = () => {
     return teamAMembers + teamBMembers === gameState.gameSize;
   }, [gameState]);
 
-  if (error && error.type === 'game_not_found') {
+  if (
+    error &&
+    (error.type === 'game_not_found' ||
+      error.type === 'game_expired' ||
+      error.type === 'rate_limited')
+  ) {
+    const message =
+      error.type === 'game_expired'
+        ? 'mobile.code_expired'
+        : error.type === 'rate_limited'
+          ? 'mobile.code_rate'
+          : 'room.not_found.message';
+
     return (
       <div className="text-center text-white text-2xl ltr-dir:direction-ltr">
-        {t('room.not_found.message')}
+        {t(message)}
       </div>
     );
   }

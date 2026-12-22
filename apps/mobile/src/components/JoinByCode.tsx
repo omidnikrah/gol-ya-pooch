@@ -60,10 +60,16 @@ export const JoinByCode = ({ isLeaving, onClose }: IJoinByCodeProps) => {
           <input
             ref={focusInput}
             inputMode="numeric"
-            autoComplete="off"
+            pattern="[0-9]*"
+            autoComplete="one-time-code"
+            enterKeyHint="go"
             aria-label={t('mobile.code_label')}
             value={code}
             onChange={(event) => setCode(normalizeCode(event.target.value))}
+            onPaste={(event) => {
+              event.preventDefault();
+              setCode(normalizeCode(event.clipboardData.getData('text')));
+            }}
             className="absolute inset-0 size-full opacity-0"
           />
         </div>

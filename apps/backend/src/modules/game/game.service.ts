@@ -17,6 +17,17 @@ import { WsException } from '@nestjs/websockets';
 import Redis from 'ioredis';
 import { v4 as uuidV4 } from 'uuid';
 
+const normalizeRoomRef = (value: string) =>
+  value
+    .trim()
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+
+// Keep a retired code reserved long enough to say the table expired,
+// instead of looking like a code that never existed.
+const EXPIRED_ROOM_CODE = 'expired';
+const EXPIRED_CODE_TTL_SECONDS = 30 * 60;
+
 @Injectable()
 export class GameService {
   constructor(private readonly redisClient: Redis) {}
@@ -84,7 +95,7 @@ export class GameService {
   async createGameRoom(gameSize: GameSize): Promise<PublicGameState> {
     // The web app routes, shares, and stores rooms by this UUID.
     const gameId = uuidV4();
-    const roomCode = await this.generateRoomCode();
+    const roomCode = await this.reserveRoomCode(gameId);
 
     const initialState: GameState = {
       gameId,
@@ -106,8 +117,13 @@ export class GameService {
       lastActivity: Date.now(),
     };
 
-    await this.updateGameStateOnRedis(gameId, initialState);
-    await this.redisClient.set(`room-code:${roomCode}`, gameId);
+    try {
+      await this.updateGameStateOnRedis(gameId, initialState);
+      await this.redisClient.persist(`room-code:${roomCode}`);
+    } catch (error) {
+      await this.redisClient.del(`room-code:${roomCode}`);
+      throw error;
+    }
 
     return this.serializeGameState(initialState);
   }
@@ -445,22 +461,54 @@ export class GameService {
   }
 
   async getGameState(gameId: GameState['gameId']): Promise<GameState> {
-    const gameData = await this.redisClient.get(`game:${gameId}`);
-    if (gameData) return JSON.parse(gameData);
+    const roomRef = normalizeRoomRef(gameId);
+    const gameData = await this.redisClient.get(`game:${roomRef}`);
+    if (gameData) return this.readActiveRoom(gameData);
 
     // Phones may join with the short code. Resolve it to the UUID room.
-    const mappedId = await this.redisClient.get(`room-code:${gameId}`);
-    const mappedGame = mappedId
-      ? await this.redisClient.get(`game:${mappedId}`)
-      : null;
+    const mappedId = await this.redisClient.get(`room-code:${roomRef}`);
+    if (mappedId === EXPIRED_ROOM_CODE) {
+      throw new WsException({
+        type: 'game_expired',
+        message: 'game has expired',
+      });
+    }
+
+    const mappedGame =
+      mappedId && mappedId !== 'pending'
+        ? await this.redisClient.get(`game:${mappedId}`)
+        : null;
     if (!mappedGame) {
+      if (mappedId && mappedId !== 'pending') {
+        await this.retireRoomCode(roomRef);
+        throw new WsException({
+          type: 'game_expired',
+          message: 'game has expired',
+        });
+      }
+
       throw new WsException({
         type: 'game_not_found',
         message: 'game does not exist',
       });
     }
 
-    return JSON.parse(mappedGame);
+    return this.readActiveRoom(mappedGame);
+  }
+
+  /** Short codes are looked up often. Keep guessing from walking the whole space. */
+  async limitRoomCodeAttempts(clientKey: string, roomRef?: string) {
+    if (!roomRef || !/^\d{6}$/.test(normalizeRoomRef(roomRef))) return;
+
+    const key = `rl:room-code:${clientKey}`;
+    const count = await this.redisClient.incr(key);
+    if (count === 1) await this.redisClient.expire(key, 60);
+    if (count > 40) {
+      throw new WsException({
+        type: 'rate_limited',
+        message: 'too many room code attempts',
+      });
+    }
   }
 
   private generatePlayer(playerName: Player['name'], playerId: Player['id']) {
@@ -485,6 +533,7 @@ export class GameService {
     const gameStates = await pipeline.exec();
 
     const inactiveRoomKeys = [];
+    const inactiveRoomCodes = [];
     const inactivePlayerKeys = [];
 
     for (const [err, roomData] of gameStates) {
@@ -494,7 +543,7 @@ export class GameService {
       if (now - gameState.lastActivity > INACTIVITY_LIMIT) {
         inactiveRoomKeys.push(`game:${gameState.gameId}`);
         if (gameState.roomCode) {
-          inactiveRoomKeys.push(`room-code:${gameState.roomCode}`);
+          inactiveRoomCodes.push(gameState.roomCode);
         }
 
         const teamAPlayerKeys = gameState.teams.teamA.members.map(
@@ -515,6 +564,9 @@ export class GameService {
         deletePipeline.del(...inactivePlayerKeys);
       }
       await deletePipeline.exec();
+      await Promise.all(
+        inactiveRoomCodes.map((roomCode) => this.retireRoomCode(roomCode)),
+      );
 
       inactiveRoomKeys.forEach((key) =>
         console.log(`Deleted inactive game room: ${key}`),
@@ -543,22 +595,55 @@ export class GameService {
     return clonedGameState;
   }
 
-  // Short enough to read out to a friend. It is an alias, not the room id.
-  private async generateRoomCode(): Promise<string> {
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const code = String(randomInt(100000, 1000000));
-      const legacyRoomTaken = await this.redisClient.exists(`game:${code}`);
-      if (legacyRoomTaken) continue;
+  private async readActiveRoom(gameData: string): Promise<GameState> {
+    const gameState: GameState = JSON.parse(gameData);
+    const inactivityLimit = 30 * 60 * 1000;
 
-      // Reserve the code before the room is written, so two creates cannot share it.
+    if (Date.now() - gameState.lastActivity <= inactivityLimit) {
+      return gameState;
+    }
+
+    await this.redisClient.del(`game:${gameState.gameId}`);
+    await this.retireRoomCode(gameState.roomCode);
+
+    throw new WsException({
+      type: 'game_expired',
+      message: 'game has expired',
+    });
+  }
+
+  private async retireRoomCode(roomCode?: string) {
+    if (!roomCode) return;
+
+    await this.redisClient.set(
+      `room-code:${roomCode}`,
+      EXPIRED_ROOM_CODE,
+      'EX',
+      EXPIRED_CODE_TTL_SECONDS,
+    );
+  }
+
+  // Short enough to read out to a friend. It is an alias, not the room id.
+  private async reserveRoomCode(gameId: string): Promise<string> {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+      // SET NX is atomic, so two creates cannot keep the same code.
       const reserved = await this.redisClient.set(
         `room-code:${code}`,
-        'pending',
+        gameId,
         'EX',
         30,
         'NX',
       );
-      if (reserved) return code;
+      if (!reserved) continue;
+
+      const legacyRoomTaken = await this.redisClient.exists(`game:${code}`);
+      if (legacyRoomTaken) {
+        await this.redisClient.del(`room-code:${code}`);
+        continue;
+      }
+
+      return code;
     }
 
     throw new WsException('Could not allocate a room code.');

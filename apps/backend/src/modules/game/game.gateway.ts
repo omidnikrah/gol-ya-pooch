@@ -120,6 +120,10 @@ export class GameGateway
     @ConnectedSocket() client: Socket,
   ) {
     const { gameSize, gameId, team, playerName } = data;
+    await this.gameService.limitRoomCodeAttempts(
+      client.handshake.address || client.id,
+      gameId,
+    );
 
     let gameState: PublicGameState, playerData: Player;
 
@@ -254,6 +258,10 @@ export class GameGateway
     @ConnectedSocket() client: Socket,
   ) {
     const { gameId } = data;
+    await this.gameService.limitRoomCodeAttempts(
+      client.handshake.address || client.id,
+      gameId,
+    );
     const gameState = await this.gameService.getRoomInfo(gameId);
 
     client.emit(Events.ROOM_INFO_FETCHED, gameState);
