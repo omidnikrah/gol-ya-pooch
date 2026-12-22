@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 const { join } = require('path');
 
 /** @type {import('tailwindcss').Config} */

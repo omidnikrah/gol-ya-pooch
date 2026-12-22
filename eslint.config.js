@@ -29,7 +29,7 @@ module.exports = TSLint.config(
     },
   },
   {
-    ignores: ['**/dist'],
+    ignores: ['**/dist', '**/android/**', '**/build/**'],
   },
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
@@ -102,4 +102,16 @@ module.exports = TSLint.config(
   },
   TSLint.configs.eslintRecommended,
   ...TSLint.configs.recommended,
+  {
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { ignoreRestSiblings: true },
+      ],
+    },
+  },
+  {
+    files: ['**/*.config.js'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 );
