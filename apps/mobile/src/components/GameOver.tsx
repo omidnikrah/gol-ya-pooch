@@ -1,9 +1,8 @@
-import { usePlayWithBot } from '@gol-ya-pooch/frontend/hooks/usePlayWithBot';
+import { newActionId, request } from '@gol-ya-pooch/frontend/services';
 import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
-import { isBotGame } from '@gol-ya-pooch/frontend/utils';
-import { TeamNames } from '@gol-ya-pooch/shared';
+import { Events, TeamNames } from '@gol-ya-pooch/shared';
 import clsx from 'clsx';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 
@@ -19,10 +18,28 @@ import { TEAMS } from './teams';
 export const GameOver = () => {
   const { finishGameResult, gameState } = useGameStore();
   const { player } = usePlayerStore();
-  const { playWithBot, isLoading } = usePlayWithBot();
   const [, navigate] = useLocation();
   const { t } = useTranslation();
+  const [isAsking, setIsAsking] = useState(false);
+  const [rematchFailed, setRematchFailed] = useState(false);
   const hasWon = finishGameResult?.winnerTeam === player?.team;
+  const isForfeit = finishGameResult?.reason === 'player_left';
+  const votes = gameState?.rematchVotes ?? [];
+  const hasVoted = !!player && votes.includes(player.id);
+  const othersAsked = votes.some((id) => id !== player?.id);
+  const canRematch =
+    !!gameState &&
+    [...gameState.teams.teamA.members, ...gameState.teams.teamB.members].some(
+      (m) => m.id === player?.id,
+    );
+
+  const askRematch = async () => {
+    setIsAsking(true);
+    setRematchFailed(false);
+    const ack = await request(Events.GAME_REMATCH, { actionId: newActionId() });
+    setIsAsking(false);
+    if (!ack.ok) setRematchFailed(true);
+  };
 
   useEffect(() => {
     duckMusic(4500);
@@ -75,21 +92,49 @@ export const GameOver = () => {
         {t(hasWon ? 'mobile.victory' : 'mobile.defeat')}
       </h2>
       <p className="rise display stroke stroke-red -rotate-1 text-2xl ![animation-delay:380ms]">
-        {t(hasWon ? 'mobile.victory_line' : 'mobile.defeat_line')}
+        {t(
+          isForfeit
+            ? hasWon
+              ? 'mobile.forfeit_win_line'
+              : 'mobile.forfeit_loss_line'
+            : hasWon
+              ? 'mobile.victory_line'
+              : 'mobile.defeat_line',
+        )}
       </p>
       <div className="rise ![animation-delay:300ms]">
         <Scoreboard scores={finishGameResult.finalScores} />
       </div>
       <div className="rise mt-2 flex w-full max-w-xs flex-col gap-2 ![animation-delay:460ms]">
-        {isBotGame(gameState) && (
-          <GameButton
-            color={hasWon ? 'red' : 'saffron'}
-            className="!text-2xl"
-            disabled={isLoading}
-            onClick={() => playWithBot('waiting-room')}
-          >
-            {t('mobile.rematch')}
-          </GameButton>
+        {canRematch &&
+          (hasVoted ? (
+            <p role="status" className="display stroke self-center text-xl">
+              {t('mobile.rematch_waiting')}
+            </p>
+          ) : (
+            <>
+              {othersAsked && (
+                <p
+                  role="status"
+                  className="display stroke stroke-red self-center text-xl"
+                >
+                  {t('mobile.rematch_offered')}
+                </p>
+              )}
+              <GameButton
+                color={hasWon ? 'red' : 'saffron'}
+                className="!text-2xl"
+                disabled={isAsking}
+                onClick={askRematch}
+              >
+                {t('mobile.rematch')}
+              </GameButton>
+            </>
+          ))}
+        {rematchFailed && (
+          <p role="alert" className="self-center text-sm">
+            {t('mobile.try_again')}
+          </p>
         )}
         <GameButton color="wood" onClick={() => navigate('/')}>
           {t('mobile.back_home')}

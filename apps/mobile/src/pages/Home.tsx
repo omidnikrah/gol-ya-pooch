@@ -1,8 +1,12 @@
 import { GamePhases } from '@gol-ya-pooch/frontend/enums';
 import { usePlayWithBot } from '@gol-ya-pooch/frontend/hooks/usePlayWithBot';
 import { useSocket } from '@gol-ya-pooch/frontend/hooks/useSocket';
-import { socket } from '@gol-ya-pooch/frontend/services';
-import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
+import { newActionId, request, socket } from '@gol-ya-pooch/frontend/services';
+import {
+  leaveTable,
+  useGameStore,
+  usePlayerStore,
+} from '@gol-ya-pooch/frontend/stores';
 import { trackEvent } from '@gol-ya-pooch/frontend/utils';
 import {
   Events,
@@ -28,28 +32,38 @@ import { usePresence } from '../hooks/usePresence';
 import { QUICK } from '../motion';
 import { pushBackHandler } from '../native/back';
 
+const noticeFor = (type: string) =>
+  type === 'offline'
+    ? 'mobile.offline'
+    : type === 'timeout'
+      ? 'mobile.slow_network'
+      : type === 'rate_limited'
+        ? 'mobile.code_rate'
+        : 'mobile.try_again';
+
 interface IHomePageProps {
   onOpenSettings: () => void;
+  onOpenRules: () => void;
 }
 
-export const HomePage = ({ onOpenSettings }: IHomePageProps) => {
+export const HomePage = ({ onOpenSettings, onOpenRules }: IHomePageProps) => {
   const [selectedGameSize, setSelectedGameSize] = useState(2);
   const [isLoading, setIsLoading] = useState(false);
   const [isCodeOpen, setIsCodeOpen] = useState(false);
   const codeDialog = usePresence(isCodeOpen, QUICK);
   const [, navigate] = useLocation();
-  const { emit, error } = useSocket();
-  const { playWithBot, isLoading: isBotLoading } = usePlayWithBot();
+  const { isConnected } = useSocket();
+  const [notice, setNotice] = useState<string | null>(null);
+  const {
+    playWithBot,
+    isLoading: isBotLoading,
+    error: botError,
+  } = usePlayWithBot();
   const formatNumber = useNumber();
   const { t } = useTranslation();
 
   useEffect(() => {
-    // Reconnecting makes the server drop us from the room we came from.
-    if (useGameStore.getState().gameState) {
-      socket.disconnect().connect();
-      useGameStore.setState(useGameStore.getInitialState(), true);
-      usePlayerStore.setState({ player: null });
-    }
+    if (useGameStore.getState().gameState) leaveTable();
 
     const enterRoom = (room: PublicGameState) => {
       useGameStore.getState().setGameState(room);
@@ -73,8 +87,8 @@ export const HomePage = ({ onOpenSettings }: IHomePageProps) => {
   }, []);
 
   useEffect(() => {
-    if (error) setIsLoading(false);
-  }, [error]);
+    if (botError) setNotice(noticeFor(botError));
+  }, [botError]);
 
   useEffect(() => {
     if (!isCodeOpen) return;
@@ -86,16 +100,29 @@ export const HomePage = ({ onOpenSettings }: IHomePageProps) => {
 
   const isBusy = isLoading || isBotLoading;
 
-  const handleJoinGame = () => {
+  const start = async (event: string) => {
+    setNotice(null);
+    if (!isConnected) {
+      setNotice('mobile.offline');
+      return;
+    }
     setIsLoading(true);
+    const ack = await request(event, {
+      gameSize: selectedGameSize,
+      actionId: newActionId(),
+    });
+    setIsLoading(false);
+    if (!ack.ok) setNotice(noticeFor(ack.error.type));
+  };
+
+  const handleJoinGame = () => {
     trackEvent('auto-join', { size: selectedGameSize });
-    emit(Events.JOIN_GAME_ROOM, { gameSize: selectedGameSize });
+    void start(Events.JOIN_GAME_ROOM);
   };
 
   const handleCreateGame = () => {
-    setIsLoading(true);
     trackEvent('create-game', { size: selectedGameSize });
-    emit(Events.CREATE_GAME_ROOM, { gameSize: selectedGameSize });
+    void start(Events.CREATE_GAME_ROOM);
   };
 
   return (
@@ -131,9 +158,25 @@ export const HomePage = ({ onOpenSettings }: IHomePageProps) => {
         <div className="absolute -right-2 top-0">
           <SettingsButton onOpenSettings={onOpenSettings} />
         </div>
+        <div className="absolute -left-2 top-0">
+          <button
+            type="button"
+            aria-label={t('mobile.rules_title')}
+            className="display stroke flex size-11 items-center justify-center pt-1 text-4xl leading-none"
+            onClick={() => {
+              playEffect('tap');
+              onOpenRules();
+            }}
+          >
+            {t('mobile.question_mark')}
+          </button>
+        </div>
         <div className="mt-auto flex flex-col gap-2">
-          <p className="display stroke stroke-red -rotate-2 self-center text-2xl">
-            {t('mobile.tagline')}
+          <p
+            role="status"
+            className="display stroke stroke-red -rotate-2 self-center text-2xl"
+          >
+            {t(isConnected ? 'mobile.tagline' : 'mobile.connecting')}
           </p>
           <div className="flex justify-center gap-5">
             {gameSize.map((size) => (
@@ -195,12 +238,24 @@ export const HomePage = ({ onOpenSettings }: IHomePageProps) => {
             </GameButton>
             <GameButton
               color="teal"
-              onClick={() => playWithBot('home')}
+              onClick={() => {
+                setNotice(null);
+                if (isConnected) playWithBot('home');
+                else setNotice('mobile.offline');
+              }}
               disabled={isBusy}
             >
               {t('mobile.bot')}
             </GameButton>
           </div>
+          {notice && (
+            <p
+              role="alert"
+              className="display stroke self-center text-center text-lg"
+            >
+              {t(notice)}
+            </p>
+          )}
         </div>
       </div>
       {codeDialog.isMounted && (

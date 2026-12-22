@@ -7,8 +7,11 @@ import { HandPosition, IObjectLocation, Player } from '@gol-ya-pooch/shared';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Countdown } from './Countdown';
 import { GameButton } from './GameButton';
 import { ReadyPanel } from './ReadyPanel';
+import { useDeadline } from '../hooks/useDeadline';
+import { useNumber } from '../hooks/useNumber';
 
 const DOUBLE_TAP_GUARD = 1000;
 
@@ -54,6 +57,8 @@ export const ActionDock = ({
   const { t } = useTranslation();
   const [isLocked, setIsLocked] = useState(false);
   const lockTimer = useRef<ReturnType<typeof setTimeout>>();
+  const botClock = useDeadline('bot_guess');
+  const formatNumber = useNumber();
 
   useEffect(() => () => clearTimeout(lockTimer.current), []);
 
@@ -110,8 +115,22 @@ export const ActionDock = ({
   if (phase !== GamePhases.PLAYING) return null;
 
   if (gameState.currentTurn === player.team) {
+    const clock = botClock && (
+      <Countdown
+        seconds={botClock.seconds}
+        endsAt={botClock.endsAt}
+        label={t('mobile.bot_waits', { seconds: botClock.seconds })}
+        className="absolute -top-3 end-0"
+      />
+    );
+
     if (!shouldPlayEmpty) {
-      return <Title key="wait_for_guess">{t('mobile.wait_for_guess')}</Title>;
+      return (
+        <div className="relative flex flex-col">
+          <Title key="wait_for_guess">{t('mobile.wait_for_guess')}</Title>
+          {clock}
+        </div>
+      );
     }
 
     if (!player.objectLocation) {
@@ -123,7 +142,8 @@ export const ActionDock = ({
     }
 
     return (
-      <>
+      <div className="relative flex flex-col gap-1.5">
+        {clock}
         <Title key="hide_title" color="red">
           {t('mobile.hide_title')}
         </Title>
@@ -141,7 +161,7 @@ export const ActionDock = ({
             {t('mobile.right_hand')}
           </GameButton>
         </Row>
-      </>
+      </div>
     );
   }
 
@@ -184,10 +204,13 @@ export const ActionDock = ({
       {opponentId && (
         <GameButton
           color="wood"
-          disabled={isLocked || hasEmptyHand}
+          disabled={isLocked || hasEmptyHand || gameState.emptyPlays <= 0}
           onClick={once(() => requestEmptyPlay(opponentId))}
         >
           {t('mobile.request_empty_play')}
+          <span className="ms-2 inline-block rounded-full bg-[--ink] px-2 text-base text-[--cream]">
+            {formatNumber(gameState.emptyPlays)}
+          </span>
         </GameButton>
       )}
     </>

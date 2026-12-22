@@ -1,5 +1,5 @@
 import { GamePhases } from '@gol-ya-pooch/frontend/enums';
-import { socket } from '@gol-ya-pooch/frontend/services';
+import { newActionId, request, socket } from '@gol-ya-pooch/frontend/services';
 import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
 import { trackEvent } from '@gol-ya-pooch/frontend/utils';
 import { Events, PrivatePlayerData, TeamNames } from '@gol-ya-pooch/shared';
@@ -15,6 +15,7 @@ import { TEAMS } from './teams';
 export const TeamPicker = ({ isLeaving }: { isLeaving: boolean }) => {
   const [selected, setSelected] = useState<TeamNames>();
   const [isLoading, setIsLoading] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const { gameState } = useGameStore();
   const { t } = useTranslation();
 
@@ -23,14 +24,9 @@ export const TeamPicker = ({ isLeaving }: { isLeaving: boolean }) => {
       usePlayerStore.getState().setPlayerData(player);
       useGameStore.getState().setGamePhase(GamePhases.WAITING_FOR_READY);
     };
-    // The seat was taken by someone faster.
-    const handleError = () => setIsLoading(false);
-
     socket.on(Events.PLAYER_JOINED, handleJoined);
-    socket.on(Events.GAME_EXCEPTION, handleError);
     return () => {
       socket.off(Events.PLAYER_JOINED, handleJoined);
-      socket.off(Events.GAME_EXCEPTION, handleError);
     };
   }, []);
 
@@ -40,10 +36,30 @@ export const TeamPicker = ({ isLeaving }: { isLeaving: boolean }) => {
   const isFull = (team: TeamNames) =>
     teams[team].members.length >= gameSize / 2;
 
-  const handleJoin = () => {
+  const handleJoin = async () => {
     setIsLoading(true);
+    setNotice(null);
     trackEvent('join-by-link', { size: gameSize });
-    socket.emit(Events.JOIN_GAME_ROOM, { gameId, gameSize, team: selected });
+    const ack = await request(Events.JOIN_GAME_ROOM, {
+      gameId,
+      gameSize,
+      team: selected,
+      actionId: newActionId(),
+    });
+    setIsLoading(false);
+    if (ack.ok) return;
+    const { type } = ack.error;
+    setNotice(
+      type === 'team_full'
+        ? 'mobile.team_full'
+        : type === 'game_started'
+          ? 'mobile.table_started'
+          : type === 'offline'
+            ? 'mobile.offline'
+            : type === 'timeout'
+              ? 'mobile.slow_network'
+              : 'mobile.try_again',
+    );
   };
 
   return (
@@ -131,6 +147,14 @@ export const TeamPicker = ({ isLeaving }: { isLeaving: boolean }) => {
       >
         {t('mobile.join')}
       </GameButton>
+      {notice && (
+        <p
+          role="alert"
+          className="display stroke pointer-events-none absolute inset-x-5 bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+4.6rem)] text-center text-lg"
+        >
+          {t(notice)}
+        </p>
+      )}
     </div>
   );
 };

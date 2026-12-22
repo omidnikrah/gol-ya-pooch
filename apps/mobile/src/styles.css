@@ -8,8 +8,7 @@
 @font-face {
   font-family: 'Lalezar';
   src: url('./assets/fonts/lalezar-arabic-400-normal.woff2') format('woff2');
-  unicode-range:
-    U+0600-06FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE80-FEFC;
+  unicode-range: U+0600-06FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE80-FEFC;
 }
 
 @font-face {
@@ -243,6 +242,7 @@ html[lang='en'] .game-button {
  * from a separate viewport guess.
  */
 .table-scene {
+  background: #28635a;
   --safe-top: max(0.6rem, env(safe-area-inset-top));
   --hud: 4rem;
   --rival-h: var(--rival);
@@ -923,5 +923,22 @@ button:active:not(:disabled) .hand-press {
 @keyframes appear {
   from {
     opacity: 0;
+  }
+}
+
+.countdown-ring {
+  stroke-dasharray: 100;
+  animation: countdown var(--countdown) linear forwards;
+}
+
+@keyframes countdown {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown-ring {
+    animation: none;
   }
 }

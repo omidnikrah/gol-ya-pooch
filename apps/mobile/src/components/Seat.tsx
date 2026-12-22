@@ -117,8 +117,9 @@ export const Seat = ({
           alt=""
           draggable={false}
           className={clsx(
-            'h-[--rival] max-w-none',
+            'h-[--rival] max-w-none transition-[filter,opacity]',
             isActive ? 'rival-active' : 'rival',
+            member.isConnected === false && 'opacity-60 grayscale',
           )}
         />
       )}
@@ -194,7 +195,7 @@ export const Seat = ({
           <span
             className={clsx(
               'stamp display absolute text-2xl',
-              position === 'top' ? '-top-11' : '-top-3',
+              position === 'top' ? 'top-[calc(100%+2.1rem)]' : '-top-3',
             )}
           >
             {t('mobile.ready_stamp')}
