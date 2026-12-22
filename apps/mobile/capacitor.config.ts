@@ -5,9 +5,9 @@ const config: CapacitorConfig = {
   appName: 'گل یا پوچ',
   webDir: '../../dist/apps/mobile',
   android: {
-    // Production uses the HTTPS API. Turn this on only for a debug build that
-    // must reach a local HTTP backend from the https://localhost WebView.
-    allowMixedContent: true,
+    // A local backend is reached through `adb reverse` on localhost, which the
+    // WebView allows without mixed content.
+    allowMixedContent: false,
     backgroundColor: '#A63232',
   },
   server: {
