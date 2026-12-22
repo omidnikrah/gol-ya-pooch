@@ -1,7 +1,11 @@
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { socket } from '@gol-ya-pooch/frontend/services';
-import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
+import {
+  leaveTable,
+  useGameStore,
+  usePlayerStore,
+} from '@gol-ya-pooch/frontend/stores';
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'wouter';
 
@@ -40,10 +44,7 @@ const leaveCurrentRoom = () => {
   if (!useGameStore.getState().gameState && !usePlayerStore.getState().player) {
     return;
   }
-
-  socket.disconnect().connect();
-  useGameStore.setState(useGameStore.getInitialState(), true);
-  usePlayerStore.setState({ player: null });
+  leaveTable();
 };
 
 /** Opens the existing /game/:id join flow from a cold or warm App Link. */

@@ -1,4 +1,4 @@
-import { socket } from '@gol-ya-pooch/frontend/services';
+import { newActionId, send, socket } from '@gol-ya-pooch/frontend/services';
 import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
 import { Events, PrivatePlayerData } from '@gol-ya-pooch/shared';
 import { useEffect } from 'react';
@@ -33,10 +33,9 @@ export const ReadyPanel = () => {
     <GameButton
       className="w-full !text-3xl"
       onClick={() =>
-        socket.emit(Events.PLAYER_READY, {
+        send(Events.PLAYER_READY, {
           gameId: gameState?.gameId,
-          playerId: player.id,
-          team: player.team,
+          actionId: newActionId(),
         })
       }
     >

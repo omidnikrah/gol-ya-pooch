@@ -2,7 +2,10 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Keyboard } from '@capacitor/keyboard';
 import { StatusBar } from '@capacitor/status-bar';
-import { socket } from '@gol-ya-pooch/frontend/services';
+import { GamePhases } from '@gol-ya-pooch/frontend/enums';
+import { send, socket } from '@gol-ya-pooch/frontend/services';
+import { useGameStore } from '@gol-ya-pooch/frontend/stores';
+import { Events } from '@gol-ya-pooch/shared';
 
 import { pauseAudio, resumeAudio } from '../audio';
 import { runBackHandlers } from './back';
@@ -60,6 +63,8 @@ export const setupNative = () => {
   });
 
   void App.addListener('appStateChange', ({ isActive }) => {
+    send(Events.PLAYER_PRESENCE, { away: !isActive });
+
     if (!isActive) {
       pauseAudio();
       void setMatchAwake(false);
@@ -69,6 +74,9 @@ export const setupNative = () => {
     void hideSystemUi();
     resumeAudio();
     if (!socket.connected) socket.connect();
+    const { gameState, phase } = useGameStore.getState();
+    if (gameState && phase !== GamePhases.GAME_FINISHED)
+      void setMatchAwake(true);
   });
 
   void Keyboard.addListener('keyboardWillShow', () => {

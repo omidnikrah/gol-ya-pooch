@@ -1,6 +1,6 @@
 import { GamePhases } from '@gol-ya-pooch/frontend/enums';
 import { useCountdown } from '@gol-ya-pooch/frontend/hooks/useCountDown';
-import { socket } from '@gol-ya-pooch/frontend/services';
+import { send, socket } from '@gol-ya-pooch/frontend/services';
 import { useGameStore, usePlayerStore } from '@gol-ya-pooch/frontend/stores';
 import { isBotGame, trackEvent } from '@gol-ya-pooch/frontend/utils';
 import { Events, PublicGameState, TeamNames } from '@gol-ya-pooch/shared';
@@ -116,7 +116,7 @@ export const CoinToss = () => {
 
     duckMusic(FIRST_TURN_DELAY);
     socket.once(Events.GAME_COIN_FLIP_RESULT, handleResult);
-    socket.emit(Events.GAME_COIN_FLIP, {
+    send(Events.GAME_COIN_FLIP, {
       gameId: useGameStore.getState().gameState?.gameId,
     });
 

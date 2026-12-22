@@ -19,6 +19,7 @@ import { TablePosition } from '../components/HandSprite';
 import { Hud } from '../components/Hud';
 import { Invite } from '../components/Invite';
 import { LeaveConfirm } from '../components/LeaveConfirm';
+import { PauseBanner } from '../components/PauseBanner';
 import { Reveal } from '../components/Reveal';
 import { Seat } from '../components/Seat';
 import { TeamPicker } from '../components/TeamPicker';
@@ -79,7 +80,7 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
     };
   }, [gameId]);
 
-  const { playHand, giveObject } = useGameControls();
+  const { playHand, giveObject } = useGameControls({ silent: true });
   const { result, clearResult } = useGameEffects();
   const teamPicker = usePresence(
     phase === GamePhases.WAITING_FOR_PLAYERS,
@@ -147,7 +148,8 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
       gameState.teams.teamB.members.length
     : 0;
   const roomIsFull = !!gameState && !seated && seatsTaken >= gameState.gameSize;
-  const roomAlreadyStarted = !!gameState && !seated && !!gameState.currentTurn;
+  const roomAlreadyStarted =
+    !!gameState && !seated && gameState.phase !== 'waiting';
 
   if (
     !gameState &&
@@ -349,6 +351,7 @@ export const GameRoomPage = ({ onOpenSettings }: IGameRoomPageProps) => {
         />
       )}
       {phase === GamePhases.GAME_FINISHED && <GameOver />}
+      {phase !== GamePhases.GAME_FINISHED && <PauseBanner />}
       <ConnectionGuard />
       {isLeaveOpen && (
         <LeaveConfirm

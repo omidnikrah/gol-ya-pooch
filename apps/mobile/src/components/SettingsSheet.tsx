@@ -13,9 +13,14 @@ const OPTIONS = ['music', 'effects', 'vibration'] as const;
 interface ISettingsSheetProps {
   isLeaving?: boolean;
   onClose: () => void;
+  onOpenRules: () => void;
 }
 
-export const SettingsSheet = ({ isLeaving, onClose }: ISettingsSheetProps) => {
+export const SettingsSheet = ({
+  isLeaving,
+  onClose,
+  onOpenRules,
+}: ISettingsSheetProps) => {
   const settings = useSettings();
   const [location, navigate] = useLocation();
   const [isLeaveOpen, setIsLeaveOpen] = useState(false);
@@ -77,6 +82,9 @@ export const SettingsSheet = ({ isLeaving, onClose }: ISettingsSheetProps) => {
             {language === 'fa' ? 'English' : 'فارسی'}
           </GameButton>
         </div>
+        <GameButton color="cream" onClick={onOpenRules}>
+          {t('mobile.rules_title')}
+        </GameButton>
         <GameButton onClick={onClose}>{t('mobile.close')}</GameButton>
         {location !== '/' && (
           <GameButton color="red" onClick={() => setIsLeaveOpen(true)}>
