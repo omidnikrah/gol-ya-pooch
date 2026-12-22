@@ -31,6 +31,10 @@ yarn apk
 
 That builds the production web assets, runs `cap sync android`, and writes `golyapooch-<version>.apk`. Without a release keystore the APK is unsigned.
 
+Gradle needs JDK 21. If the default Java is older, pass it per command, e.g. `JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew assembleDebug`.
+
+To use a local backend from the emulator, build with `VITE_SOCKET_SERVER_URL=http://localhost:3911` and run `adb reverse tcp:3911 tcp:3911`. Mixed content is off, and the WebView reaches `localhost` without it.
+
 Debug install:
 
 ```bash
@@ -40,7 +44,7 @@ cd android && ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The emulator reaches a local backend at `10.0.2.2`. Debug builds allow cleartext for that path. Release builds do not.
+Debug builds allow cleartext; release builds do not.
 
 ## Release signing
 
@@ -53,11 +57,11 @@ keyAlias=…
 keyPassword=…
 ```
 
-Then add a `signingConfigs.release` block in `apps/mobile/android/app/build.gradle` that reads that file, and point the release build type at it. After the upload key exists, put its SHA-256 fingerprint in `apps/frontend/public/.well-known/assetlinks.json` and deploy that file as JSON. See [apps/mobile/APP_LINKS.md](../apps/mobile/APP_LINKS.md).
+`apps/mobile/android/app/build.gradle` already signs the release build from that file when it exists. After the upload key exists, put its SHA-256 fingerprint in `apps/frontend/public/.well-known/assetlinks.json` and deploy that file as JSON. See [apps/mobile/APP_LINKS.md](../apps/mobile/APP_LINKS.md).
 
 ## Store notes
 
 - Cafe Bazaar and Google Play both accept this package ID.
 - `minSdk` 23, `targetSdk` 35.
-- No ads, analytics, or extra permissions beyond `INTERNET` and `VIBRATE`.
+- No ads, analytics, or extra permissions beyond `INTERNET` and `VIBRATE`. App backups are off.
 - Large-screen Android versions may ignore the portrait lock; the game layout is still portrait-first.

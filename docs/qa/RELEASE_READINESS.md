@@ -1,5 +1,7 @@
 # Gol Ya Pooch — release readiness
 
+> **Update after remediation (2026-12-22): CONDITIONAL GO.** The P0 code issues are fixed and verified on the protocol suite and the emulator. The remaining release gates are owner items (signing, backend deploy, App Links, store materials, physical devices). See [REMEDIATION_PROGRESS.md](REMEDIATION_PROGRESS.md). The audit below is kept as it was.
+
 **Verdict: NO-GO** for a public Cafe Bazaar release of the current build.
 **Release confidence: low.** The core game loop works and looks great, but the multiplayer server isn't authoritative, its state isn't safe under concurrent actions, and there's no signed release build.
 
