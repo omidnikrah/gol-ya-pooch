@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for commit guidelines.
 
+# [v1.12.2](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.12.1...v1.12.2) (2026-12-23)
+
+## 🐛 Bug Fixes
+- [`a6a4945`](https://github.com/omidnikrah/gol-ya-pooch/commit/a6a4945)  fix: show the opponent&#x27;s fists thumbs-inward in the rules sheet 
+
+
+
+## [1.12.2](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.12.1...v1.12.2) (2026-12-23)
+
 # [v1.12.1](https://github.com/omidnikrah/gol-ya-pooch/compare/v1.12.0...v1.12.1) (2026-12-22)
 
 
