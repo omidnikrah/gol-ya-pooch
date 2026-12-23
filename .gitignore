@@ -50,7 +50,10 @@ golyapooch*.apk
 **/*.keystore
 **/*.jks
 
-# QA evidence and design previews stay local (large binaries)
-docs/qa/evidence/
-docs/qa.zip
-docs/previews/
+# Internal notes, agent instructions and release work stay local
+/docs/
+/release/
+AGENTS.md
+CLAUDE.md
+.claude/
+apps/mobile/APP_LINKS.md
