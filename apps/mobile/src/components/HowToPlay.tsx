@@ -65,14 +65,14 @@ export const HowToPlay = ({ isLeaving, onClose }: IHowToPlayProps) => {
           {t('mobile.rules_title')}
         </p>
         <div className="relative flex w-48 justify-center direction-ltr">
-          {(['left', 'right'] as const).map((hand, i) => (
+          {(['right', 'left'] as const).map((hand, i) => (
             <span key={hand} className="hand-idle w-1/2">
               <HandSprite
                 team="teamA"
                 position="top"
                 hand={hand}
                 isOpen={card.open[i]}
-                hasGol={card.key === 'guess' && hand === 'left'}
+                hasGol={card.key === 'guess' && hand === 'right'}
               />
             </span>
           ))}
